@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Statics Tracker</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #38bdf8;
+      --text: #f8fafc;
+      --subtext: #94a3b8;
+      --success: #22c55e;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 500px;
+    }
+    h1 {
+      text-align: center;
+      font-size: 1.5rem;
+      margin-bottom: 4px;
+      color: var(--accent);
+    }
+    .subtitle {
+      text-align: center;
+      color: var(--subtext);
+      font-size: 0.85rem;
+      margin-bottom: 16px;
+    }
+    nav {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    nav button {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      background: var(--card);
+      color: var(--subtext);
+      font-weight: bold;
+      cursor: pointer;
+    }
+    nav button.active {
+      background: var(--accent);
+      color: #000;
+    }
+    .timer-card {
+      background: var(--card);
+      padding: 12px;
+      border-radius: 12px;
+      text-align: center;
+      margin-bottom: 16px;
+      border: 1px solid #334155;
+    }
+    .timer-display {
+      font-size: 2rem;
+      font-weight: bold;
+      color: var(--accent);
+      margin: 4px 0;
+    }
+    .timer-btns button {
+      margin: 2px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: none;
+      background: #334155;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .exercise-card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+    }
+    .exercise-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .exercise-name {
+      font-weight: bold;
+      font-size: 1rem;
+    }
+    .exercise-meta {
+      font-size: 0.8rem;
+      color: var(--accent);
+    }
+    .sets-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .set-btn {
+      flex: 1;
+      padding: 8px;
+      border: 1px solid #475569;
+      background: transparent;
+      color: var(--text);
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .set-btn.done {
+      background: var(--success);
+      border-color: var(--success);
+      color: #000;
+    }
+    .reset-btn {
+      width: 100%;
+      padding: 12px;
+      background: #ef4444;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-weight: bold;
+      margin-top: 16px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>STATICS WORKOUT HUB</h1>
+  <div class="subtitle">2-ON / 1-OFF High-Performance Protocol</div>
+
+  <div class="timer-card">
+    <div style="font-size: 0.8rem; color: var(--subtext);">REST TIMER</div>
+    <div class="timer-display" id="timer">02:30</div>
+    <div class="timer-btns">
+      <button onclick="startTimer(90)">90s</button>
+      <button onclick="startTimer(150)">2.5m</button>
+      <button onclick="startTimer(180)">3m</button>
+      <button onclick="stopTimer()" style="background:#ef4444;">Stop</button>
+    </div>
+  </div>
+
+  <nav>
+    <button id="btnA" class="active" onclick="switchWorkout('A')">Day A</button>
+    <button id="btnB" onclick="switchWorkout('B')">Day B</button>
+    <button id="btnC" onclick="switchWorkout('C')">Day C</button>
+  </nav>
+
+  <div id="exerciseList"></div>
+
+  <button class="reset-btn" onclick="resetCurrentWorkout()">Clear Today's Checked Sets</button>
+</div>
+
+<script>
+  const workouts = {
+    A: [
+      { name: "Straddle Planche Hold", sets: 5, target: "8-12 sec", rest: "3m" },
+      { name: "Front Lever Touch Hold", sets: 5, target: "3-6 sec", rest: "3m" },
+      { name: "Band Full Planche Press", sets: 4, target: "3-5 reps", rest: "2.5m" },
+      { name: "Adv Tuck Planche Push-Ups", sets: 4, target: "4-6 reps", rest: "2.5m" },
+      { name: "Front Lever Pull-Ups", sets: 4, target: "3-6 reps", rest: "2.5m" },
+      { name: "Weighted Elevator / Hollow Hold", sets: 4, target: "5-8 reps / 45s", rest: "90s" }
+    ],
+    B: [
+      { name: "Straddle Planche Hold", sets: 5, target: "10-15 sec", rest: "3m" },
+      { name: "Band Full Planche Push-Ups", sets: 4, target: "4-8 reps", rest: "2.5m" },
+      { name: "Front Lever Touch Negatives", sets: 4, target: "3-5 reps", rest: "2.5m" },
+      { name: "Planche Lean Push-Ups", sets: 4, target: "10-15 reps", rest: "90s" },
+      { name: "Front Lever Rows", sets: 4, target: "8-10 reps", rest: "90s" },
+      { name: "Victorian Lean / Dragon Flags", sets: 4, target: "15-20s / 6-8 reps", rest: "60s" }
+    ],
+    C: [
+      { name: "Straddle Planche Hold", sets: 5, target: "8-12 sec", rest: "3m" },
+      { name: "Front Lever Touch Hold", sets: 5, target: "3-6 sec", rest: "3m" },
+      { name: "Band Full Planche Press", sets: 4, target: "3-5 reps", rest: "2.5m" },
+      { name: "Adv Tuck Planche Push-Ups", sets: 4, target: "5-7 reps", rest: "2.5m" },
+      { name: "Front Lever Raises", sets: 4, target: "5-8 reps", rest: "2.5m" },
+      { name: "Lean Press / Compression Lifts", sets: 4, target: "5-8 reps / 12-15 reps", rest: "90s" }
+    ]
+  };
+
+  let currentKey = 'A';
+  let timerInterval = null;
+
+  function renderWorkout(key) {
+    currentKey = key;
+    const container = document.getElementById('exerciseList');
+    container.innerHTML = '';
+
+    workouts[key].forEach((ex, exIdx) => {
+      const card = document.createElement('div');
+      card.className = 'exercise-card';
+
+      let setsHTML = '';
+      for (let s = 1; s <= ex.sets; s++) {
+        const setKey = `done_${key}_${exIdx}_${s}`;
+        const isDone = localStorage.getItem(setKey) === 'true';
+        setsHTML += `<button class="set-btn ${isDone ? 'done' : ''}" onclick="toggleSet('${setKey}', this)">Set ${s}</button>`;
+      }
+
+      card.innerHTML = `
+        <div class="exercise-header">
+          <span class="exercise-name">${ex.name}</span>
+          <span class="exercise-meta">${ex.target} | Rest ${ex.rest}</span>
+        </div>
+        <div class="sets-row">${setsHTML}</div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  function switchWorkout(key) {
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById(`btn${key}`).classList.add('active');
+    renderWorkout(key);
+  }
+
+  function toggleSet(storageKey, btn) {
+    const currentState = btn.classList.contains('done');
+    if (currentState) {
+      btn.classList.remove('done');
+      localStorage.setItem(storageKey, 'false');
+    } else {
+      btn.classList.add('done');
+      localStorage.setItem(storageKey, 'true');
+    }
+  }
+
+  function resetCurrentWorkout() {
+    workouts[currentKey].forEach((ex, exIdx) => {
+      for (let s = 1; s <= ex.sets; s++) {
+        localStorage.removeItem(`done_${currentKey}_${exIdx}_${s}`);
+      }
+    });
+    renderWorkout(currentKey);
+  }
+
+  function startTimer(seconds) {
+    stopTimer();
+    let timeLeft = seconds;
+    updateTimerDisplay(timeLeft);
+
+    timerInterval = setInterval(() => {
+      timeLeft--;
+      updateTimerDisplay(timeLeft);
+      if (timeLeft <= 0) {
+        stopTimer();
+        alert("Rest time up! Next set.");
+      }
+    }, 1000);
+  }
+
+  function stopTimer() {
+    if (timerInterval) clearInterval(timerInterval);
+  }
+
+  function updateTimerDisplay(sec) {
+    const m = Math.floor(sec / 60).toString().padStart(2, '0');
+    const s = (sec % 60).toString().padStart(2, '0');
+    document.getElementById('timer').innerText = `${m}:${s}`;
+  }
+
+  // Initial Load
+  renderWorkout('A');
+</script>
+</body>
+</html>
