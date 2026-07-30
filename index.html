@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Statics Tracker</title>
+  <title>Sh2add Statics Protocol</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -29,14 +29,16 @@
     }
     h1 {
       text-align: center;
-      font-size: 1.5rem;
-      margin-bottom: 4px;
+      font-size: 1.4rem;
+      margin-bottom: 2px;
       color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 1px;
     }
     .subtitle {
       text-align: center;
       color: var(--subtext);
-      font-size: 0.85rem;
+      font-size: 0.8rem;
       margin-bottom: 16px;
     }
     nav {
@@ -53,10 +55,11 @@
       color: var(--subtext);
       font-weight: bold;
       cursor: pointer;
+      transition: all 0.2s;
     }
     nav button.active {
       background: var(--accent);
-      color: #000;
+      color: #0f172a;
     }
     .timer-card {
       background: var(--card);
@@ -67,18 +70,25 @@
       border: 1px solid #334155;
     }
     .timer-display {
-      font-size: 2rem;
+      font-size: 2.2rem;
       font-weight: bold;
       color: var(--accent);
       margin: 4px 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .timer-btns {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
     }
     .timer-btns button {
-      margin: 2px;
       padding: 6px 12px;
       border-radius: 6px;
       border: none;
       background: #334155;
       color: var(--text);
+      font-weight: bold;
       cursor: pointer;
     }
     .exercise-card {
@@ -87,35 +97,56 @@
       padding: 14px;
       margin-bottom: 12px;
       box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+      border: 1px solid #1e293b;
     }
     .exercise-header {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
+      gap: 8px;
       margin-bottom: 8px;
+    }
+    .exercise-title {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .num-badge {
+      background: #334155;
+      color: var(--accent);
+      font-size: 0.75rem;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 4px;
     }
     .exercise-name {
       font-weight: bold;
-      font-size: 1rem;
+      font-size: 0.95rem;
     }
     .exercise-meta {
-      font-size: 0.8rem;
+      font-size: 0.75rem;
       color: var(--accent);
+      white-space: nowrap;
+      text-align: right;
     }
     .sets-row {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       margin-top: 10px;
+      flex-wrap: wrap;
     }
     .set-btn {
       flex: 1;
-      padding: 8px;
+      min-width: 40px;
+      padding: 8px 4px;
       border: 1px solid #475569;
       background: transparent;
       color: var(--text);
       border-radius: 6px;
       cursor: pointer;
       font-weight: bold;
+      font-size: 0.8rem;
+      transition: all 0.15s ease;
     }
     .set-btn.done {
       background: var(--success);
@@ -130,7 +161,8 @@
       border: none;
       border-radius: 8px;
       font-weight: bold;
-      margin-top: 16px;
+      margin-top: 12px;
+      margin-bottom: 24px;
       cursor: pointer;
     }
   </style>
@@ -138,13 +170,14 @@
 <body>
 
 <div class="container">
-  <h1>STATICS WORKOUT HUB</h1>
-  <div class="subtitle">2-ON / 1-OFF High-Performance Protocol</div>
+  <h1>SH2ADD STATICS HUB</h1>
+  <div class="subtitle">Complete 10-Exercise Protocol (2-ON / 1-OFF)</div>
 
   <div class="timer-card">
-    <div style="font-size: 0.8rem; color: var(--subtext);">REST TIMER</div>
+    <div style="font-size: 0.75rem; color: var(--subtext); letter-spacing: 0.5px;">REST TIMER</div>
     <div class="timer-display" id="timer">02:30</div>
     <div class="timer-btns">
+      <button onclick="startTimer(60)">60s</button>
       <button onclick="startTimer(90)">90s</button>
       <button onclick="startTimer(150)">2.5m</button>
       <button onclick="startTimer(180)">3m</button>
@@ -153,9 +186,9 @@
   </div>
 
   <nav>
-    <button id="btnA" class="active" onclick="switchWorkout('A')">Day A</button>
-    <button id="btnB" onclick="switchWorkout('B')">Day B</button>
-    <button id="btnC" onclick="switchWorkout('C')">Day C</button>
+    <button id="btnA" class="active" onclick="switchWorkout('A')">Workout A</button>
+    <button id="btnB" onclick="switchWorkout('B')">Workout B</button>
+    <button id="btnC" onclick="switchWorkout('C')">Workout C</button>
   </nav>
 
   <div id="exerciseList"></div>
@@ -166,28 +199,40 @@
 <script>
   const workouts = {
     A: [
-      { name: "Straddle Planche Hold", sets: 5, target: "8-12 sec", rest: "3m" },
-      { name: "Front Lever Touch Hold", sets: 5, target: "3-6 sec", rest: "3m" },
-      { name: "Band Full Planche Press", sets: 4, target: "3-5 reps", rest: "2.5m" },
-      { name: "Adv Tuck Planche Push-Ups", sets: 4, target: "4-6 reps", rest: "2.5m" },
-      { name: "Front Lever Pull-Ups", sets: 4, target: "3-6 reps", rest: "2.5m" },
-      { name: "Weighted Elevator / Hollow Hold", sets: 4, target: "5-8 reps / 45s", rest: "90s" }
+      { name: "Straddle Planche Hold", sets: 5, target: "8-12 sec", rest: "2-4m" },
+      { name: "Front Lever Touch Hold", sets: 5, target: "3-6 sec", rest: "2-4m" },
+      { name: "Adv Tuck Planche Push-Ups", sets: 4, target: "4-6 reps", rest: "2-3m" },
+      { name: "Front Lever Pull-Ups", sets: 4, target: "3-6 reps", rest: "2-3m" },
+      { name: "Planche Lean Push-Ups", sets: 4, target: "8-12 reps", rest: "2-3m" },
+      { name: "Lean Press", sets: 4, target: "4-6 reps", rest: "2-3m" },
+      { name: "Victorian Lean on Floor", sets: 4, target: "12-20 sec", rest: "60-90s" },
+      { name: "Band Assisted Full Planche Press", sets: 4, target: "3-5 reps", rest: "2-3m" },
+      { name: "Front Lever Raises", sets: 4, target: "4-6 reps", rest: "2-3m" },
+      { name: "Hollow Body Hold / Elevator", sets: 4, target: "40-60 sec", rest: "60-90s" }
     ],
     B: [
-      { name: "Straddle Planche Hold", sets: 5, target: "10-15 sec", rest: "3m" },
-      { name: "Band Full Planche Push-Ups", sets: 4, target: "4-8 reps", rest: "2.5m" },
-      { name: "Front Lever Touch Negatives", sets: 4, target: "3-5 reps", rest: "2.5m" },
-      { name: "Planche Lean Push-Ups", sets: 4, target: "10-15 reps", rest: "90s" },
-      { name: "Front Lever Rows", sets: 4, target: "8-10 reps", rest: "90s" },
-      { name: "Victorian Lean / Dragon Flags", sets: 4, target: "15-20s / 6-8 reps", rest: "60s" }
+      { name: "Straddle Planche Hold", sets: 5, target: "10-15 sec", rest: "2-4m" },
+      { name: "Adv Tuck Planche Push-Ups", sets: 5, target: "6-8 reps", rest: "2-3m" },
+      { name: "Band Assisted Full Planche Push-Ups", sets: 4, target: "4-8 reps", rest: "2-3m" },
+      { name: "Front Lever Touch Negatives", sets: 4, target: "3-5 reps", rest: "2-3m" },
+      { name: "Lean Press", sets: 4, target: "5-8 reps", rest: "2-3m" },
+      { name: "Planche Lean Push-Ups", sets: 4, target: "10-15 reps", rest: "2-3m" },
+      { name: "Victorian Lean on Floor", sets: 4, target: "15-20 sec", rest: "60-90s" },
+      { name: "Front Lever Rows", sets: 4, target: "8-10 reps", rest: "2-3m" },
+      { name: "Dragon Flags", sets: 4, target: "6-10 reps", rest: "60-90s" },
+      { name: "Compression Lifts", sets: 4, target: "12-15 reps", rest: "60-90s" }
     ],
     C: [
-      { name: "Straddle Planche Hold", sets: 5, target: "8-12 sec", rest: "3m" },
-      { name: "Front Lever Touch Hold", sets: 5, target: "3-6 sec", rest: "3m" },
-      { name: "Band Full Planche Press", sets: 4, target: "3-5 reps", rest: "2.5m" },
-      { name: "Adv Tuck Planche Push-Ups", sets: 4, target: "5-7 reps", rest: "2.5m" },
-      { name: "Front Lever Raises", sets: 4, target: "5-8 reps", rest: "2.5m" },
-      { name: "Lean Press / Compression Lifts", sets: 4, target: "5-8 reps / 12-15 reps", rest: "90s" }
+      { name: "Straddle Planche Hold", sets: 5, target: "8-12 sec", rest: "2-4m" },
+      { name: "Front Lever Touch Hold", sets: 5, target: "3-6 sec", rest: "2-4m" },
+      { name: "Band Assisted Full Planche Push-Ups", sets: 4, target: "3-5 reps", rest: "2-3m" },
+      { name: "Band Assisted Full Planche Press", sets: 4, target: "3-5 reps", rest: "2-3m" },
+      { name: "Adv Tuck Planche Push-Ups", sets: 4, target: "5-7 reps", rest: "2-3m" },
+      { name: "Front Lever Pull-Ups", sets: 4, target: "4-6 reps", rest: "2-3m" },
+      { name: "Lean Press", sets: 4, target: "5 reps", rest: "2-3m" },
+      { name: "Victorian Lean on Floor", sets: 4, target: "20 sec", rest: "60-90s" },
+      { name: "Front Lever Raises", sets: 4, target: "5-8 reps", rest: "2-3m" },
+      { name: "Planche Lean Push-Ups", sets: 4, target: "10 reps", rest: "2-3m" }
     ]
   };
 
@@ -205,15 +250,18 @@
 
       let setsHTML = '';
       for (let s = 1; s <= ex.sets; s++) {
-        const setKey = `done_${key}_${exIdx}_${s}`;
+        const setKey = `sh2add_done_${key}_${exIdx}_${s}`;
         const isDone = localStorage.getItem(setKey) === 'true';
         setsHTML += `<button class="set-btn ${isDone ? 'done' : ''}" onclick="toggleSet('${setKey}', this)">Set ${s}</button>`;
       }
 
       card.innerHTML = `
         <div class="exercise-header">
-          <span class="exercise-name">${ex.name}</span>
-          <span class="exercise-meta">${ex.target} | Rest ${ex.rest}</span>
+          <div class="exercise-title">
+            <span class="num-badge">#${exIdx + 1}</span>
+            <span class="exercise-name">${ex.name}</span>
+          </div>
+          <div class="exercise-meta">${ex.target}<br><span style="color:var(--subtext)">Rest ${ex.rest}</span></div>
         </div>
         <div class="sets-row">${setsHTML}</div>
       `;
@@ -239,9 +287,10 @@
   }
 
   function resetCurrentWorkout() {
+    if (!confirm("Reset all completed sets for today's workout?")) return;
     workouts[currentKey].forEach((ex, exIdx) => {
       for (let s = 1; s <= ex.sets; s++) {
-        localStorage.removeItem(`done_${currentKey}_${exIdx}_${s}`);
+        localStorage.removeItem(`sh2add_done_${currentKey}_${exIdx}_${s}`);
       }
     });
     renderWorkout(currentKey);
@@ -257,7 +306,8 @@
       updateTimerDisplay(timeLeft);
       if (timeLeft <= 0) {
         stopTimer();
-        alert("Rest time up! Next set.");
+        if ("vibrate" in navigator) navigator.vibrate([200, 100, 200]);
+        alert("Rest time up! Execute the next set.");
       }
     }, 1000);
   }
