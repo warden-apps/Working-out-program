@@ -122,17 +122,24 @@ function tile(m){
 function drills(m){
   return `<div class="drills">${m.items.map(([n,t])=>`<div><span>${n}</span><strong>${t}</strong></div>`).join('')}</div>`;
 }
+function resultText(m,r,brief=false){
+  if(!r?.saved||r.skip)return 'Skipped';
+  if(m.items)return 'Done';
+  if(m.drill==='single')return r.values[0]===1?'1 rep':'Missed';
+  const unit=brief&&m.unit!=='sec'?'':m.unit;
+  return r.values.join(' / ')+(unit?' '+unit:'');
+}
 function list(d){
   const rec=st.sessions[d];
   const rows=movements(d).map(m=>{
     const r=rec?.entries[m.id];
-    const actual=r?.saved?(r.skip?'Skipped':m.items?'Done':r.values.join(' / ')+(m.unit==='sec'?' sec':'')):'';
+    const actual=r?.saved?resultText(m,r,true):'';
     const sub=setup(m,d), nextCue=!rec&&m.sets?P.advice(st,d,m):'';
     const focus=['single','wall','bridge'].includes(m.drill);
     return `<details class="move ${focus?'focus-press':''}"><summary>${tile(m)}<span class="name">${m.name}${['hold','straight','lever'].includes(m.id)?badge(m.id==='hold'?'Balance':'Skill','purple'):''}${sub?`<small class="setup">${esc(sub)}</small>`:''}${actual?`<small>${esc(actual)}</small>`:''}</span>
     <span class="dose">${m.drill==='single'?'1 attempt':P.dose(m)}</span><span class="break-time">${m.rest||'—'}</span>${icon('ChevronDown',17)}</summary>
-    <div class="move-body">${m.items?drills(m):`<p class="effort">${cue(m,d)}</p>`}<p>${m.tip}</p>${focus&&!rec?'<p><strong>Before choosing this step</strong> '+P.checks[{single:3,bridge:2,wall:1}[m.drill]]+'</p>':''}${m.choice&&!sub?`<p>Setup · ${esc(m.choice)}</p>`:''}${nextCue?`<p class="effort">${nextCue}</p>`:''}
-    ${m.choices?.length>1&&!rec?`<p class="muted">Choose one during the workout.</p>${drillMenu(m.choices,m.sets)}`:''}</div></details>`;
+    <div class="move-body">${m.items?drills(m):`<p class="effort">${cue(m,d)}</p>`}<p>${m.tip}</p>${focus&&!rec?'<p><strong>Before choosing this step</strong><br>'+P.checks[{single:3,bridge:2,wall:1}[m.drill]]+'</p>':''}${m.choice&&!sub?`<p>Setup · ${esc(m.choice)}</p>`:''}${nextCue?`<p class="effort">${nextCue}</p>`:''}
+    ${m.drill==='single'&&!rec?'<p class="muted">If balance feels uncertain, choose a supported press or pikes at the start.</p>':m.choices?.length>1&&!rec?`<p class="muted">Choose one during the workout.</p>${drillMenu(m.choices,m.sets)}`:''}</div></details>`;
   }).join('');
   return `<div class="panel move-list"><div class="columns"><span>Exercise</span><span>Sets × reps</span><span>Rest</span></div>${rows}</div>`;
 }
@@ -269,7 +276,7 @@ function stageGuide(){
 function drillMenu(keys,sets=2,expand=false){
  return `<div class="drill-menu">${keys.map((k,i)=>{
    const m=P.skills[k], n=expand?({pike:'1–3',wall:'1',bridge:'1',single:'1',line:'1–2',balance:'1–2',free:'1–2',lean:'1–2',planche:'1–2'}[k]||sets):sets;
-   return `<details ${expand&&i===0?'open':''}><summary><span>${nameFor({drill:k})}<small>${mark(P.dose({...m,sets:n})+(m.unit==='reps'?' reps':''))} ${mark('Rest '+m.rest,'go')}</small></span>${icon('ChevronDown',16)}</summary>
+   return `<details ${expand&&i===0?'open':''}><summary><span>${nameFor({drill:k})}<small>${mark(k==='single'?'1 attempt':P.dose({...m,sets:n})+(m.unit==='reps'?' reps':''))} ${mark('Rest '+m.rest,'go')}</small></span>${icon('ChevronDown',16)}</summary>
     <p><b>${m.effort}</b> ${m.tip}</p></details>`;
  }).join('')}</div>`;
 }
@@ -408,7 +415,7 @@ function review(d,justFinished=false){
   dialog(justFinished?'Workout saved':workoutTitle(d),`<p class="muted">Day ${d+1} · ${longDate(rec.done)} · ${stageName(rec.stage)}${rec.mods.easy?' · Lighter day':''}</p>
     <div class="drills">${movements(d).map(m=>{
       const r=rec.entries[m.id];
-      return `<div><span>${m.name}${r?.variation?'<small>'+esc(r.variation)+'</small>':''}</span><strong>${r?.skip||!r?.saved?'Skipped':m.items?'Done':r.values.join(' / ')+' '+m.unit}</strong></div>`;
+      return `<div><span>${m.name}${r?.variation?'<small>'+esc(r.variation)+'</small>':''}</span><strong>${resultText(m,r)}</strong></div>`;
     }).join('')}</div>
     ${rec.notes?`<p class="notes">${esc(rec.notes)}</p>`:''}
     ${justFinished?`<p>${P.next(st)<56?'Next workout · '+P.title(P.next(st))+' on '+longDate(due(P.next(st)))+'.':'All 32 sessions logged. See your progress to review the block.'}</p>`:''}
@@ -424,7 +431,7 @@ function sessionScreen(){
       <p>Tap an exercise to adjust it before saving.</p>
       <div class="summary">${moves.map((x,i)=>{
         const r=rec.entries[x.id];
-        return button('step',`<span>${x.name}</span><strong>${!r?.saved||r.skip?'Skipped':x.items?'Done':r.values.join(' / ')+' '+x.unit}</strong>${icon('Pencil',15)}`,`data-i="${i}"`,'summary-row');
+        return button('step',`<span>${x.name}</span><strong>${resultText(x,r)}</strong>${icon('Pencil',15)}`,`data-i="${i}"`,'summary-row');
       }).join('')}</div>
       <label>Notes (optional)<textarea maxlength="500" id="memo" placeholder="Band, step height, how it felt…">${esc(rec.notes)}</textarea></label>
       ${worked?'':'<p>Log at least one working set to finish. You can also leave and resume later.</p>'}
