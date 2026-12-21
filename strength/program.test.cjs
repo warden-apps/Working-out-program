@@ -105,7 +105,8 @@ test('stage volume matches the plan and replacement presses preserve set counts'
 });
 test('first session, park variations and rest options',()=>{
   assert.equal(P.exercises(0)[1].max,15);
-  assert.equal(P.exercises(1)[1].rest,'3 min');
+  assert.equal(P.exercises(1)[1].drill,'raise');
+  assert.equal(P.exercises(1)[1].rest,'3–4 min');
   assert.equal(P.exercises(5)[1].rest,'4 min');
   assert.equal(P.exercises(1,0,{fallback:1})[1].id,'pulldown');
   assert.equal(P.exercises(1,0,{fallback:2})[1].id,'pull');
@@ -126,13 +127,14 @@ test('week eight includes balance, a free HSPU attempt, supported reps and stren
   assert.equal(day50[2].rest,'4 min');
   assert.equal(day50[3].rest,'4 min');
   assert.equal(skill(1).choice,'Advanced tuck');
-  assert.equal(P.dose(skill(1)),'2 × 8–10 sec');
+  assert.equal(P.dose(skill(1)),'2 × 3–5');
   for(const d of [5,54]){
-    assert.equal(skill(d).choice,'One leg');
+    assert.equal(skill(d).choice,d===5?'Advanced tuck':'One leg');
     assert.equal(P.dose(skill(d)),'2 × 5–8 sec');
   }
-  assert.ok(!skill(5).choices.includes('touch'));
-  assert.ok(skill(54).choices.includes('press'));
+  assert.deepEqual(skill(5).choices,['long']);
+  assert.deepEqual(P.exercises(54)[2].choices,['leverRow','rowBase']);
+  assert.ok(P.exercises(54,0,{layout:3})[1].choices.includes('press'));
   assert.ok(P.exercises(52)[2].choices.includes('planche'));
   assert.equal(P.exercises(49,2,{wall:1})[2].name,'Wall handstand push-up');
 });
@@ -174,9 +176,9 @@ test('a lighter session removes the skill, reduces sets and leaves prior recomme
   for(const d of [0,1,3,5,49,54]){
     for(const stage of [0,1,2]){
       const small=P.exercises(d,stage,{easy:true,wall:1});
-      assert.ok(small.every(m=>!['single','wall','hold','straight','lever','pulldown'].includes(m.id)));
+      assert.ok(small.every(m=>!['single','wall','hold','straight','lever','pulldown','pseudo','leverPull'].includes(m.id)));
       for(const m of small.filter(m=>m.sets)){
-        const base=P.exercises(d,stage,{wall:0}).find(x=>x.id===m.id);
+        const base=P.exercises(d,stage,{wall:0,layout:3}).find(x=>x.id===m.id);
         assert.equal(m.sets,Math.max(1,base.sets-1));
       }
     }
@@ -212,10 +214,12 @@ test('the 56 unstarted previews evolve and preserve all 32 sessions with both st
       assert.equal(day[1].unit,d===7||d===14||d===21?'reps':'sec');
     }else if(j===3){
       assert.ok(day.find(m=>m.id==='straight'));
+      assert.equal(day.find(m=>m.id==='pseudo').name,'Pseudo planche push-up');
       assert.ok(!day.some(m=>['single','wall'].includes(m.id)));
     }else{
-      assert.equal(day[1].choice,j===1?'Advanced tuck':'One leg');
-      assert.deepEqual(day.slice(2,5).map(m=>m.id),['pull','row',j===1?'apart':'curl']);
+      assert.equal(day[1].choice,j===1||P.week(d)<2?'Advanced tuck':'One leg');
+      assert.equal(day[1].drill,j===1?'raise':'long');
+      assert.deepEqual(day.slice(2,-1).map(m=>m.id),j===1?['pull','row','apart']:['leverPull','pull','row','curl']);
     }
   }
   assert.equal(JSON.stringify(st),snapshot);
@@ -287,20 +291,99 @@ test('early line work must be comfortable to suggest toe pulls on the second flo
   hold.variation='Feet down';
   assert.equal(P.preview(st,7)[1].drill,'line');
 });
-test('first park day can move to raises independently of a missed one-leg hold on the second day',()=>{
+test('an old control hold cannot hide the raise and a missed one-leg hold shortens only that hold',()=>{
   const st=P.fresh();
   const save=(d,drill,variation,values)=>st.sessions[d]={done:'2027-02-01',entries:{
     lever:{saved:true,skip:false,clean:true,drill,variation,values}
   }};
   save(1,'steady','Advanced tuck',[10,10]);
-  assert.equal(P.preview(st,8)[1].drill,'steady');
+  assert.equal(P.preview(st,8)[1].drill,'raise');
+  assert.equal(P.preview(st,8)[1].choice,'Tuck');
   save(8,'steady','Advanced tuck',[10,10]);
   save(12,'long','One leg',[6,4]);
   const a=P.preview(st,15)[1], b=P.preview(st,19)[1];
   assert.deepEqual([a.drill,a.choice,P.dose(a)],['raise','Advanced tuck','2 × 3–5']);
   assert.deepEqual([b.drill,b.choice,P.dose(b)],['long','Advanced tuck','2 × 5–8 sec']);
   st.sessions[8].entries.lever.clean=false;
-  assert.equal(P.preview(st,15)[1].drill,'steady');
+  assert.equal(P.preview(st,15)[1].choice,'Tuck');
+});
+test('planned movements use the available equipment, with no extra sets at any stage',()=>{
+  for(let stage=0;stage<=2;stage++)for(let w=0;w<8;w++){
+    for(const k of [1,3,5]){
+      const d=w*7+k,day=P.exercises(d,stage),before=P.exercises(d,stage,{layout:3});
+      const sets=p=>p.reduce((s,x)=>s+(x.sets||0),0);
+      assert.equal(sets(day),sets(before));
+      assert.ok(day.every(m=>m.id&&(!m.sets||m.rest&&m.tip)));
+      assert.equal(day.filter(m=>m.drill==={1:'raise',3:'pseudo',5:'leverRow'}[k]).length,1);
+      const target=day.find(m=>m.drill==={1:'raise',3:'pseudo',5:'leverRow'}[k]);
+      assert.equal(target.sets,k===1||stage===2?2:1);
+      assert.equal(target.unit,'reps');
+      if(k===3){
+        assert.equal(day.find(m=>m.id==='chest').sets,1);
+        assert.ok(day.findIndex(m=>m.id==='pike')<day.indexOf(target));
+        assert.equal(target.choice,'Low parallettes');
+      }else{
+        assert.equal(day.find(m=>m.id==='row').choice,'Band row');
+        if(k===5){
+          assert.equal(day[1].drill,'long');
+          assert.equal(day.find(m=>m.id==='row').sets,1);
+        }
+      }
+    }
+  }
+});
+test('using a band instead or skipping the lever always restores the regular rows',()=>{
+  for(const stage of [0,1,2])for(const fallback of [1,2]){
+    const plan=P.exercises(54,stage,{fallback});
+    assert.ok(!plan.some(m=>['lever','leverPull'].includes(m.id)));
+    assert.equal(plan.find(m=>m.id==='row').sets,stage===2?3:2);
+    assert.equal(plan.some(m=>m.id==='pulldown'),fallback===1);
+    assert.ok(!plan[0].items.some(x=>x[0].includes('lever')));
+  }
+  for(const [d,id,drill] of [[3,'pseudo','pushBase'],[5,'leverPull','rowBase']]){
+    const m=P.exercises(d,0,{},{[id]:{drill}}).find(m=>m.id===id);
+    assert.deepEqual([m.drill,m.sets,m.min,m.max,m.rest],[drill,1,8,15,'3 min']);
+  }
+});
+test('two complete recent holds progress independently of the moving reps',()=>{
+  const st=P.fresh();
+  for(const d of [5,12])st.sessions[d]={stage:0,done:'2027-01-01',mods:{layout:4},entries:{
+    lever:{drill:'long',variation:'Advanced tuck',values:[8,8],clean:true,saved:true},
+    leverPull:{drill:'leverRow',variation:'Advanced tuck',values:[2],clean:false,saved:true}
+  }};
+  assert.equal(P.preview(st,19)[1].choice,'One leg');
+  assert.equal(P.preview(st,19)[2].choice,'Tuck');
+  st.sessions[12].entries.lever.clean=false;
+  assert.equal(P.preview(st,19)[1].choice,'Advanced tuck');
+  st.sessions[12].entries.lever.clean=true;
+  st.sessions[12].entries.lever.skip=true;
+  assert.equal(P.preview(st,19)[1].choice,'Advanced tuck');
+  st.sessions[12].mods.easy=true;
+  assert.equal(P.preview(st,19)[1].choice,'Advanced tuck');
+  const noSkill=P.fresh();
+  for(const d of P.training.filter(x=>x<19))noSkill.sessions[d]={done:'2027-01-01',mods:{fallback:2},entries:{}};
+  assert.equal(P.preview(noSkill,19)[1].choice,'Advanced tuck');
+});
+test('the old plans stay reproducible, including saved drills that moved out of the main plan',()=>{
+  for(const layout of [1,2,3]){
+    const mods={layout,legacy:layout===1,wall:0};
+    const old=P.exercises(54,2,mods,{lever:{drill:'touch',variation:'Tuck'}});
+    assert.equal(old[1].drill,'touch');
+    assert.equal(old.find(m=>m.id==='row').sets,3);
+    assert.equal(P.exercises(52,2,mods).find(m=>m.id==='chest').sets,3);
+    assert.equal(P.exercises(1,0,mods)[1].drill,'steady');
+    for(const d of [1,3,5,52,54])assert.ok(!P.exercises(d,2,mods).some(m=>['leverPull','pseudo'].includes(m.id)));
+  }
+});
+test('optional conditioning leaves all 24 rest days unscheduled and every seventh day free',()=>{
+  for(let d=0;d<56;d++){
+    const walk=P.conditioning(d);
+    assert.equal(!!walk,[2,4].includes(d%7));
+    if(walk){
+      assert.deepEqual(P.exercises(d),[]);
+      assert.equal(walk.time,d<14?'15–20 min':'20–30 min');
+    }
+  }
 });
 test('old pike-only sessions and their two wall holds keep their original set counts',()=>{
   const st=P.fresh();

@@ -181,6 +181,34 @@ main.focus{max-width:640px}
   .secondary:hover,.chip:hover:not(:disabled),.iconbtn:hover:not(:disabled),.day:hover,.move summary:hover,.weekgrid button:hover{background:#f2f5ff;color:var(--blue)}
   .link:hover,.hero-date:hover,.quiet:hover,.history:hover,.summary-row:hover,.setting:hover,.week-link:hover{ text-decoration:underline;text-underline-offset:4px}
 }
+/* The four scheduled movements link to the same days as the eight-week calendar. */
+.weekly-focus{margin-bottom:18px;padding:18px 21px}
+.weekly-focus h2{font-size:21px}
+.weekly-focus p{font-size:13px;line-height:1.45}
+.focus-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 10px}
+.focus-day{background:#eef2ff;color:#233c94;text-align:left;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr auto;gap:6px 4px;padding:14px;border-radius:12px;align-items:start}
+.focus-day.pull{background:#e2f8f3;color:#106054}
+.focus-day>span{display:flex;justify-content:space-between;align-items:center;font-size:12px;grid-column:1/-1}
+.focus-day strong{font-size:16px;line-height:1.24;letter-spacing:-.018em;grid-column:1/-1;color:var(--ink)}
+.focus-day small{font-weight:610;font-size:13px;color:inherit;grid-column:1/-1}
+.focus-day em{grid-column:1/-1;font-style:normal;font-size:12px}
+.focus-day:hover{box-shadow:inset 0 0 0 1px currentColor}
+.path-tag.pull{background:#087468}
+.focus-dynamic{background:#edf9f6;box-shadow:inset 3px 0 #089782}
+.focus-dynamic .name,.focus-dynamic .name .setup{color:#07594c}
+.focus-dynamic .tile{color:#087968;background:#d6f1ea}
+@media(max-width:840px){
+ .weekly-focus{padding:15px}
+ .focus-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .focus-day{padding:11px 10px}
+ .focus-day strong{font-size:14px}
+ .weekly-focus p,.focus-day small{font-size:12px}
+}
+@media(max-width:375px){
+ .weekly-focus{padding:11px}
+ .focus-day strong{font-size:13px}
+ .focus-day small,.focus-day>span{font-size:11px}
+}
 @media(max-width:1080px){
   .wrap{width:calc(100% - 54px)}
   .layout{gap:22px;grid-template-columns:minmax(0,1.75fr) minmax(295px,1fr)}
