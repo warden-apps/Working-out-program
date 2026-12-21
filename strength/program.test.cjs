@@ -1,6 +1,35 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const P = require('./program.js');
+const benefits = require('./benefits.js');
+
+test('the benefit guide covers every scheduled movement and preparation or recovery drill',()=>{
+  const names=new Set(['Incline pike push-up','Pike push-up','Feet-supported pike']);
+  for(const {name} of Object.values(P.skills))names.add(name);
+  for(let d=0;d<56;d++){
+    if(P.conditioning(d))names.add(P.conditioning(d).name);
+    for(const stage of [0,1,2])for(const mods of [{},{fallback:1},{easy:true},{layout:3}]){
+      for(const m of P.exercises(d,stage,mods)){
+        if(m.items)for(const [name] of m.items)names.add(name);
+        else names.add(m.name);
+      }
+    }
+  }
+  for(const name of names)assert.ok(benefits.find('',name).length,'Missing benefit for '+name);
+  for(const item of benefits.all)assert.ok(item.focus&&item.benefit&&benefits.groups.includes(item.group));
+  assert.equal(new Set(benefits.all.map(m=>m.name)).size,benefits.all.length);
+});
+
+test('benefit search crosses sections and handles muscles, abbreviations and exercise spelling',()=>{
+  for(const [q,name] of [['side delts','Band lateral raise'],['hspu','Wall handstand push-up'],
+    ['front lever pullups','Front lever pull-up'],['PPPU','Pseudo planche push-up'],
+    ['weighted push up','Weighted deficit push-up'],['chest','Push-up'],['warm-up wrists','Wrist circles + gentle palm rocks']]){
+    assert.ok(benefits.find('Recovery',q).some(m=>m.name===name),q);
+  }
+  assert.equal(benefits.find('','weighted deficit push-up')[0].group,'For later');
+  assert.ok(benefits.find('Front lever').every(m=>m.group==='Front lever'));
+  assert.deepEqual(benefits.find('Recovery','notanexercise'),[]);
+});
 
 test('floor and low bars use separate choices, with a small straight-arm dose on the second day',()=>{
   const a=P.exercises(0),b=P.exercises(3),c=P.exercises(52,2);

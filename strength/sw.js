@@ -1,8 +1,8 @@
 'use strict';
 // Keep this scope independent of other apps published by the same account.
 const prefix='ascent-strength-';
-const cacheName=prefix+'7';
-const assets=['./','./index.html','./style.css','./icons.js','./program.js','./app.js','./manifest.webmanifest','./mark.svg','./touch.png','./icon-192.png','./icon-512.png','./peak.webp'];
+const cacheName=prefix+'8';
+const assets=['./','./index.html','./style.css','./icons.js','./program.js','./benefits.js','./app.js','./manifest.webmanifest','./mark.svg','./touch.png','./icon-192.png','./icon-512.png','./peak.webp'];
 const urls=new Set(assets.map(x=>new URL(x,self.registration.scope).href));
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const cache=await caches.open(cacheName);

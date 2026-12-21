@@ -142,6 +142,12 @@ body:has(dialog[open]){overflow:hidden}
 .dialog-content h3,.dialog-content form,.dialog-content .row-actions{margin-top:20px}
 .dialog-content label+p,.dialog-content h3+p{margin-top:10px}
 .dialog-content .drills{margin:15px 0}
+.feedback{margin-top:15px;padding:0 13px;background:#f3f6ff;border-radius:12px}
+.feedback summary{display:flex;align-items:center;min-height:46px;color:#213fa9;font-weight:640;gap:8px;font-size:15px}
+.feedback summary svg:last-child{margin-left:auto}
+.feedback p{font-size:14px}
+.feedback textarea{display:block;width:100%;height:165px;font-size:14px;line-height:1.55;margin:10px 0;resize:vertical}
+.feedback small{display:block;line-height:1.5;padding:9px 0 12px}
 .choices{display:flex;gap:10px;margin:18px 0}
 .choices button,.row-actions button{flex:1}
 .chip[aria-pressed]{padding-inline:4px;min-height:43px}
@@ -180,6 +186,55 @@ main.focus{max-width:640px}
   .lime:hover:not(:disabled){background:#daff93}
   .secondary:hover,.chip:hover:not(:disabled),.iconbtn:hover:not(:disabled),.day:hover,.move summary:hover,.weekgrid button:hover{background:#f2f5ff;color:var(--blue)}
   .link:hover,.hero-date:hover,.quiet:hover,.history:hover,.summary-row:hover,.setting:hover,.week-link:hover{ text-decoration:underline;text-underline-offset:4px}
+}
+/* Searchable exercise guide */
+.benefit-book{margin-bottom:26px;overflow:hidden}
+.benefit-book [hidden]{display:none}
+.benefit-head{display:grid;grid-template-columns:1fr minmax(265px,380px) 38px;gap:14px;align-items:center;padding:17px 21px}
+.benefit-head h2{display:flex;align-items:center;gap:10px}
+.benefit-head h2 svg{color:var(--blue)}
+.benefit-head [aria-expanded=true] svg{transform:rotate(180deg)}
+.benefit-search{position:relative;display:flex;align-items:center}
+.benefit-search>svg{position:absolute;left:13px;color:#596987;pointer-events:none}
+.benefit-search input{width:100%;padding:8px 42px 8px 39px;min-height:44px;font-size:15px;appearance:none}
+.benefit-search input::-webkit-search-cancel-button{display:none}
+.benefit-search button{position:absolute;right:3px}
+.benefit-groups{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;margin:0 21px 16px}
+.benefit-groups button{min-height:42px;padding:6px 4px;color:#43536d;font-size:14px;background:#f2f5fa;border-radius:10px;letter-spacing:-.015em}
+.benefit-groups button:hover{color:var(--blue);background:#e8eeff}
+.benefit-groups [aria-pressed=true],.benefit-groups [aria-pressed=true]:hover{background:var(--blue);color:#fff}
+.benefit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.benefit-grid article{border-top:1px solid var(--line);padding:17px 22px 18px}
+.benefit-grid article:nth-child(even){border-left:1px solid var(--line)}
+.benefit-grid small{display:block;font-size:12px;margin-bottom:5px;color:#3652c1;font-weight:610}
+.benefit-grid h3{font-size:17px;letter-spacing:-.022em;line-height:1.26;margin-bottom:6px}
+.benefit-grid mark{display:inline-block;font-size:13px;line-height:1.45;padding:2px 6px;border-radius:6px}
+.benefit-grid p,.benefit-note{font-size:14px;line-height:1.5;color:#475975}
+.benefit-grid p{margin-top:7px}
+.benefit-note{padding:1px 21px 17px}
+@media(max-width:960px){
+ .benefit-groups{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:720px){
+ .benefit-head{grid-template-columns:1fr 38px;padding:12px 15px;gap:10px}
+ .benefit-head h2{font-size:20px}
+ .benefit-head>.iconbtn{grid-row:1;grid-column:2}
+ .benefit-search{grid-column:1/-1}
+ .benefit-search input{font-size:16px}
+ .benefit-search input::placeholder{font-size:14px}
+ .benefit-groups{margin:0 13px 13px;gap:4px}
+ .benefit-groups button{font-size:13px;line-height:1.15;padding:6px 3px}
+ .benefit-grid{grid-template-columns:minmax(0,1fr)}
+ .benefit-grid article{padding:14px 16px}
+ .benefit-grid article:nth-child(even){border-left:0}
+ .benefit-grid h3{font-size:16px}
+ .benefit-note{padding:0 16px 14px}
+ .benefit-grid mark{font-size:12px}
+}
+@media(max-width:385px){
+ .benefit-groups button{font-size:12px}
+ .benefit-search input::placeholder{font-size:12px}
+ .benefit-head h2{font-size:18px;gap:7px}
 }
 /* The four scheduled movements link to the same days as the eight-week calendar. */
 .weekly-focus{margin-bottom:18px;padding:18px 21px}

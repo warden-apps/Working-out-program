@@ -333,7 +333,7 @@ const Plan = (() => {
       touch:'Keep clean contact before opening the shape slightly.'
     }[m.drill];
     const lift={
-      chest:m.choice==='Incline'?'Lower your hand support.':'Try a small change in height or depth if comfortable.',
+      chest:m.choice==='Incline'?'Lower your hand support.':d%7===3?'Keep regular reps steady as your leaning push-ups progress.':week(d)>=2&&m.choice==='Floor'?'Try a small unweighted deficit on low parallettes if comfortable. Keep your feet on the floor.':'Keep the same setup and control each rep.',
       pull:m.choice==='Bodyweight'?'Add a two-second pause at the top.':m.choice==='Paused'?'Keep the pause strict and add a little load only with secure equipment.':'Reduce assistance a little.',
       row:m.choice==='Low bar'?'Move the feet slightly farther out.':'Increase band tension a little.',
       squat:'Reduce support or add a little resistance while keeping the front foot flat.',
@@ -371,7 +371,7 @@ const Plan = (() => {
       if(split)skillsToday.push(practice(d,'straight',stage?2:1,mods,entries));
       return [warm,...skillsToday,...presses,
         ...(targeted?[practice(d,'pseudo',targeted,mods,entries)]:[]),
-        move('chest','Push-up',second-targeted,8,15,'3 min','Keep your shoulders, hips and ankles in line. Raise your hands on a stable surface if needed. '+(week(d)<2?'Use the floor or an incline for the first two weeks.':first?'Once ready, use stable low parallettes for a small, comfortable deficit.':'When ready, place your feet on a low, stable step.'),['Floor','Incline',...(week(d)<2?[]:[first?'Small deficit':'Feet elevated'])]),
+        move('chest','Push-up',second-targeted,8,15,'3 min','Keep your shoulders, hips and ankles in line. Raise your hands on a stable surface if needed. '+(week(d)<2?'Use the floor or an incline for the first two weeks.':first?'Stay on the floor until you can repeat 15 clean reps per set on two visits with two left. Then try a small unweighted deficit on stable low parallettes. Stop for pinching.':'Keep the regular set on the floor after the leaning push-ups.'),['Floor','Incline',...(week(d)<2?[]:[first?'Small deficit':'Feet elevated'])]),
         move('squat','Bulgarian split squat',2,8,12,'3 min','Start on the weaker side. Keep your front foot flat and let the knee track with your toes. Use a stable low support. Rest 30–60 seconds to switch legs, then 3 minutes after both. Log reps per leg.',['Rear foot elevated','Wall support','Both feet on floor'],'per leg'),
         move('hinge','Band Romanian deadlift',hingeSets,10,15,'3 min','Stand on the band, soften your knees and send your hips back. Keep your back neutral and stand tall.'),
         move('raises','Band lateral raise',2,12,20,'90 sec','Stand on a light band. With soft elbows lift out and slightly forward to shoulder height, then lower slowly. Avoid shrugging.'),

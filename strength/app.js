@@ -43,6 +43,7 @@ const setup=(m,d)=>{
   if(m.drill==='bridge')return 'Bend and press with toes floating';
   if(m.drill==='wall')return m.choice+' · floor';
   if(m.id==='pike'&&P.routeFor(d))return 'Strength work';
+  if(m.id==='chest')return m.choice==='Floor'?'Regular · floor':m.choice==='Small deficit'?'Low parallettes · unweighted':m.choice;
   if(m.id==='pull'&&m.choice!=='Bodyweight')return m.choice;
   return '';
 };
@@ -352,14 +353,45 @@ function skillPanel(){
  <div class="topic-body"><p>${intro}</p>${drillMenu(keys,2,true)}</div>
  ${detail('How to choose & progress','',para(notes),'Layers')}`;
 }
+let benefitGroup=ExerciseBenefits.groups[0];
+function benefitResults(query=''){
+  const searching=!!query.trim(),rows=ExerciseBenefits.find(benefitGroup,query);
+  if(!rows.length)return '<p class="benefit-note">No matches. Try “pull-up”, “HSPU” or “shoulders”.</p>';
+  const note=!searching&&benefitGroup==='For later'?'These skills are outside the current eight weeks. No extra sets are planned.':
+    !searching&&benefitGroup==='Recovery'?'The walk is optional conditioning. The other movements help you wind down after training.':'';
+  return (note?`<p class="benefit-note">${note}</p>`:'')+`<div class="benefit-grid">${rows.map(m=>`<article>
+    ${searching?`<small>${esc(m.group)}</small>`:''}<h3>${esc(m.name)}</h3>
+    <mark class="go">${esc(m.focus)}</mark><p>${esc(m.benefit)}</p></article>`).join('')}</div>`;
+}
+function benefitPanel(){
+  return `<section class="panel benefit-book" aria-labelledby="benefit-title">
+    <div class="benefit-head"><h2 id="benefit-title">${icon('Target',23)} Exercise benefits</h2>
+      <div class="benefit-search">${icon('Search',18)}
+        <input id="benefit-query" type="search" maxlength="90" aria-label="Search exercises, muscles or skills" placeholder="Find an exercise, muscle or skill" autocomplete="off" spellcheck="false">
+        ${button('benefit-clear',icon('X',16),'aria-label="Clear search" hidden','iconbtn')}</div>
+      ${button('benefit-toggle',icon('ChevronDown',19),'aria-controls="benefit-body" aria-expanded="true" aria-label="Collapse exercise benefits"','iconbtn')}
+    </div>
+    <div id="benefit-body">
+      <div class="benefit-groups" role="group" aria-label="Exercise groups">${ExerciseBenefits.groups.map((g,i)=>button('benefit-group',esc(g),`data-i="${i}" aria-pressed="${g===benefitGroup}" aria-controls="benefit-results"`)).join('')}</div>
+      <div id="benefit-results" aria-live="polite">${benefitResults()}</div>
+    </div>
+  </section>`;
+}
+function showBenefits(query=''){
+  const searching=!!query.trim();
+  document.querySelectorAll('.benefit-groups button').forEach(b=>b.setAttribute('aria-pressed',String(!searching&&ExerciseBenefits.groups[+b.dataset.i]===benefitGroup)));
+  $('[data-act="benefit-clear"]').hidden=!query;
+  $('#benefit-results').innerHTML=benefitResults(query);
+}
 function guide(){
  const weight=latestWeight();
  const protein=weight?'Your current range is '+mark(Math.round(weight*1.6)+'–'+Math.round(weight*2)+' g/day','go')+'.':'Log a weekly weight in Progress for your daily range.';
  const sources=[['Resistance training · ACSM','41843416'],['Isometric & dynamic strength','40817007'],['Exercise selection','35438660'],['Exercise order','32077380'],['Training with bands','30815258'],['Push-ups & muscle growth','29541130'],['Resistance training with cardio','34757594'],['Rest intervals for strength','28933024'],['Reps in reserve','38393985'],['Isometric training','30580468'],['Handstand mechanics','41473027'],['Floor and parallel bars','28700510'],['Split squat mechanics','36542838'],['Pull-up muscle activity','21068680'],['Shoulder training','39593452'],['Fatigue after failure','28965198'],['Drop sets & muscle growth','37523092'],['Feedback in strength training','37410360'],['Press to handstand mechanics','34260617'],['Strength skills on rings','34071632'],['Tendon adaptation · lower-limb evidence','35657492'],['Gymnastics & upper limbs','27886834'],['Protein & resistance training','28698222'],['Daily protein · ISSN','28642676'],['Energy surplus','37914977']].map(([l,id])=>[l,'https://pubmed.ncbi.nlm.nih.gov/'+id+'/']);
   sources.unshift(['Front lever · Cali Move','https://blog.calimove.com/2026/09/15/front-lever-progression/'],['Front lever pull-ups','https://calisthenics.com/exercise/front-lever-pull-up/'],['Pseudo planche push-ups','https://calisthenics.com/exercise/pseudo-planche-push-up/'],['Walking intensity · CDC','https://www.cdc.gov/physicalactivity/basics/measuring/index.html']);
+  sources.push(['Raise the feet or hands · load','https://pubmed.ncbi.nlm.nih.gov/21873902/'],['Weighted push-ups · muscle activity','https://pubmed.ncbi.nlm.nih.gov/31508485/'],['Shoulder blade control','https://pubmed.ncbi.nlm.nih.gov/32831190/'],['Band pull-aparts','https://pubmed.ncbi.nlm.nih.gov/35391860/'],['Warm-up & cool-down · AHA','https://www.heart.org/en/healthy-living/exercise-and-physical-activity/fitness-basics/warm-up-cool-down']);
  sources.unshift(['Balance at the wall · GMB','https://gmb.io/freestanding-handstand/'],['Strict handstand push-ups · CrossFit','https://www.crossfit.com/essentials/hspu-and-you-master-the-movement'],['Creatine · NIH','https://ods.od.nih.gov/factsheets/ExerciseAndAthleticPerformance-HealthProfessional/']);
  sources.push(['Planche mechanics · simulation','https://pmc.ncbi.nlm.nih.gov/articles/PMC10376746/'],['Handstand entries · Handstand Factory','https://handstandfactory.com/kick-up/'],['Handstand push-up · FitnessFAQs','https://www.fitnessfaqs.com/handstand-pro'],['Front lever variations · Daniel Hristov','https://danielhristov.com/front-lever/advanced-program'],['Planche progression · GMB','https://gmb.io/planche/'],['Handstand push-up · GMB','https://gmb.io/handstand-push-up/'],['Sleep · NHLBI','https://www.nhlbi.nih.gov/health/sleep/how-much-sleep']);
- return heading('Your field guide','Training & recovery','Tap a drill for technique and effort. Each range is a starting point.')+`<div class="split guides"><div>
+ return heading('Your field guide','Training & recovery','Find what each exercise trains, then check technique, effort and recovery.')+benefitPanel()+`<div class="split guides"><div>
  <h2>Skill practice</h2><section class="panel" id="skill-panel">${skillPanel()}</section>
  <h2>Build muscle</h2><div class="panel">
  ${detail('Make each set count','',para([
@@ -376,7 +408,11 @@ function guide(){
  ['Planche & Maltese.','A wider arm position changes the shoulder demand. Use your usual lean distance as your comparison. Skip wide-arm maximum holds this block.'],
  ['Press to handstand.','This straight-arm skill uses hip compression and balance. Track handstand push-ups by clean reps and depth. A 90-degree push-up is a separate bent-arm skill. You can practise leans without it.'],
  ['What the studies tell us.','Research on rings and handstands helps explain the movements. It cannot supply an exact recovery time or a deadline for your first full hold.']]),'Layers')}
- ${detail('Harder push-ups','After two weeks and two visits with 15 clean reps in every set, try a '+mark('small deficit')+' on stable low parallettes on your first push day. Use a neutral grip. Keep the last regular set on the second day simple while learning the lean. Increase either lean or foot height at a time. Stop for pinching.','','Activity')}
+ ${detail('Which push-up to use','',para([
+  ['Start on the floor.','Use '+mark('regular push-ups')+' for the chest work on both home days. Keep the scheduled pseudo planche push-ups separate.'],
+  ['First home day.','After two weeks, if you reached 15 smooth floor reps on every set on two visits with at least two left, try a '+mark('small unweighted deficit','go')+' on stable low parallettes. Keep feet on the floor. Start with a little extra depth and return to floor reps if you lose control.'],
+  ['Second home day.','Keep regular reps after the leaning push-ups. Your shoulders already get plenty of work from leans and pikes.'],
+  ['Added weight.','Save the weighted deep version for later. Raising your feet above your hands increases the load. Change only one thing at a time. Stop for shoulder pain or pinching.']]),'Activity')}
  </div></div>
  <div><h2>Effort & recovery</h2><div class="panel">
  ${detail('How hard to train','',para([
@@ -455,6 +491,27 @@ function finish(){
   if(!rec.done){P.begin(st,active,today());rec.done=today()}
   save();tab('Workout',active);review(active,true);
 }
+function feedbackText(d){
+  const rec=st.sessions[d];
+  const lines=movements(d).filter(m=>m.sets).map(m=>{
+    const r=rec.entries[m.id],done=r?.saved&&!r.skip;
+    const setup=done&&r.variation?' ('+r.variation+')':'';
+    return m.name+setup+' · '+resultText(m,r)+(done?' — ___':'');
+  });
+  return ['Day '+(d+1)+' · '+workoutTitle(d)+' · '+stageName(rec.stage)+(rec.mods.easy?' · Lighter day':''),
+    ...lines,'Joint discomfort — ___','Next morning — ___'].join('\n');
+}
+async function copyFeedback(){
+  const field=$('#feedback-text'),status=$('#feedback-status');
+  try{
+    await navigator.clipboard.writeText(field.value);
+    status.textContent='Copied. Paste it into chat and fill in the blanks.';
+  }catch{
+    field.hidden=false;
+    field.focus();field.select();
+    status.textContent='Select and copy the text above, then paste it into chat.';
+  }
+}
 function review(d,justFinished=false){
   const rec=st.sessions[d];
   if(!rec?.done)return;
@@ -465,6 +522,12 @@ function review(d,justFinished=false){
     }).join('')}</div>
     ${rec.notes?`<p class="notes">${esc(rec.notes)}</p>`:''}
     ${justFinished?`<p>${P.next(st)<56?'Next workout · '+P.title(P.next(st))+' on '+longDate(due(P.next(st)))+'.':'All 32 sessions logged. See your progress to review the block.'}</p>`:''}
+    <details class="feedback"><summary>${icon('ClipboardList',18)} Workout feedback ${icon('ChevronDown',16)}</summary>
+      <p>Paste this into chat and add how the last set felt on each line. Use easy, about right or hard, or estimate clean reps or seconds left.</p>
+      <textarea id="feedback-text" aria-label="Workout feedback template" readonly>${esc(feedbackText(d))}</textarea>
+      ${button('copy-feedback','Copy for feedback','','secondary fill')}
+      <small id="feedback-status" role="status">Only the text above is copied. Nothing is sent.</small>
+    </details>
     <div class="row-actions">${button('edit-session','Edit log',`data-d="${d}"`,'secondary')}${button('close','Done','','primary')}</div>`);
 }
 function sessionScreen(){
@@ -625,6 +688,7 @@ function updateCounter(i,value){
 }
 document.addEventListener('input',e=>{
   const t=e.target;
+  if(t.id==='benefit-query'){showBenefits(t.value);return}
   if(t.id==='memo'){st.sessions[active].notes=t.value;save()}
   if(t.matches('[data-set]')&&t.value!=='')updateCounter(+t.dataset.set,+t.value);
   if(t.id==='quality'){draft(movements(active)[step]).clean=t.checked;save()}
@@ -685,6 +749,18 @@ document.addEventListener('click',e=>{
     case 'pause':
       dialog('Pause this session',`<p>Stop the painful movement. Avoid testing it again today. Get persistent or recurring pain, swelling or weakness assessed by a qualified clinician.</p><p>The workout stays open for another day. Resume with a comfortable warm-up when ready.</p>${button('stop-here','Leave workout','','primary fill')}${button('close','Back','','quiet fill')}`);break;
     case 'stop-here':sheet.close();tab('Workout');break;
+    case 'benefit-toggle':{
+      const panel=$('#benefit-body');
+      panel.hidden=!panel.hidden;
+      $('.benefit-search').hidden=panel.hidden;
+      b.setAttribute('aria-expanded',String(!panel.hidden));
+      b.setAttribute('aria-label',(panel.hidden?'Expand':'Collapse')+' exercise benefits');break;
+    }
+    case 'benefit-clear':
+      $('#benefit-query').value='';showBenefits();$('#benefit-query').focus();break;
+    case 'benefit-group':
+      benefitGroup=ExerciseBenefits.groups[+ds.i];
+      $('#benefit-query').value='';showBenefits();break;
     case 'topic':
       topic=ds.topic;$('#skill-panel').innerHTML=skillPanel();
       $('#skill-panel [aria-pressed="true"]').focus({preventScroll:true});break;
@@ -719,6 +795,7 @@ document.addEventListener('click',e=>{
     case 'prev':step=Math.max(0,step-1);render(true);break;
     case 'finish':finish();break;
     case 'review':review(d);break;
+    case 'copy-feedback':copyFeedback();break;
     case 'edit-session':sheet.close();active=d;step=movements(d).length;running=true;render(true);break;
     case 'step':step=+ds.i;render(true);break;
     case 'close':sheet.close();break;
