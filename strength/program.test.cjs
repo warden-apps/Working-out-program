@@ -2,6 +2,51 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const P = require('./program.js');
 
+test('floor and low bars use separate choices, with a small straight-arm dose on the second day',()=>{
+  const a=P.exercises(0),b=P.exercises(3),c=P.exercises(52,2);
+  assert.equal(a[1].choice,'Floor');
+  assert.equal(b[1].choice,'Low parallettes');
+  assert.equal(b[1].sets,1);
+  assert.equal(b[2].drill,'lean');
+  assert.equal(b[2].sets,1);
+  assert.equal(c[2].sets,2);
+  assert.equal(P.exercises(3,0,{},{hold:{drill:'balance',variation:'Floor'}})[1].unit,'reps');
+  const st=P.fresh();
+  st.sessions[17]={stage:1,done:'2027-01-01',entries:{
+    hold:{drill:'free',variation:'Floor',values:[8],saved:true},
+    straight:{drill:'planche',variation:'Advanced tuck',values:[5,5],saved:true}
+  }};
+  const next=P.exercises(24,1,P.recommend(st,24));
+  assert.equal(next[1].drill,'free');
+  assert.equal(next[1].choice,'Floor');
+  assert.equal(next[2].drill,'planche');
+  assert.equal(next[2].choice,'Advanced tuck');
+  const legacy=P.exercises(3,0,{legacy:true});
+  assert.equal(legacy[1].sets,2);
+  assert.equal(legacy.find(m=>m.id==='hinge').sets,2);
+  assert.equal(legacy[2].id,'pike');
+});
+
+test('only comparable, full sets can flag a repeated drop, with no carry-over from lighter visits',()=>{
+  const st=P.fresh();
+  for(const d of [1,8,15]){
+    const lever={drill:'steady',variation:'Advanced tuck',values:[10-P.week(d),9],saved:true};
+    st.sessions[d]={done:'2027-01-01',stage:0,mods:{},entries:{lever}};
+  }
+  assert.equal(P.comparisons(st,0).length,0);
+  assert.equal(P.comparisons(st,1)[0].dipped,false);
+  const row=P.comparisons(st,2)[0];
+  assert.equal(row.dipped,true);
+  assert.deepEqual(row.samples.map(x=>x.total),[19,18,17]);
+  for(const change of [{drill:'raise'},{variation:'Tuck'},{skip:true},{values:[10]},{values:[10,0]}]){
+    const copy=structuredClone(st);
+    Object.assign(copy.sessions[8].entries.lever,change);
+    assert.equal(P.comparisons(copy,2).length,0);
+  }
+  st.sessions[8].mods.easy=true;
+  assert.equal(P.comparisons(st,2).length,0);
+});
+
 test('volume review considers completed sets and recovery without changing the stage',()=>{
   const st=P.fresh();
   for(const d of P.training.filter(j=>j<14)){
@@ -51,7 +96,7 @@ test('stage volume matches the plan and replacement presses preserve set counts'
         totals[group]+=m.sets;
       }
     }
-    assert.deepEqual(totals,[12+2*stage,12+2*stage,8,4]);
+    assert.deepEqual(totals,[12+2*stage,12+2*stage,6+stage,4]);
     for(const wall of [0,1,2,3]){
       const presses=P.exercises(14,stage,{wall}).filter(m=>['wall','pike'].includes(m.id));
       assert.equal(presses.reduce((n,m)=>n+m.sets,0),stage?3:2);
@@ -84,7 +129,7 @@ test('week eight previews start at the reported level and allow skill changes',(
   }
   assert.ok(!skill(5).choices.includes('touch'));
   assert.ok(skill(54).choices.includes('press'));
-  assert.ok(skill(52).choices.includes('planche'));
+  assert.ok(P.exercises(52)[2].choices.includes('planche'));
   assert.equal(P.exercises(49,2,{wall:1})[2].name,'Wall handstand push-up');
 });
 test('every selectable skill has a dose, technique and effort, and never stacks on the same slot',()=>{
@@ -96,7 +141,7 @@ test('every selectable skill has a dose, technique and effort, and never stacks 
       assert.equal(m.drill,drill);
       assert.equal(plan.filter(m=>m.id===id).length,1);
       assert.ok(m.min>0&&m.min<=m.max&&m.rest&&m.effort&&m.tip);
-      assert.equal(m.sets,2);
+      assert.equal(m.sets,d%7===3?1:2);
       assert.equal(m.unit,['raise','press','leverRow','balance'].includes(drill)?'reps':'sec');
     }
   }
@@ -125,10 +170,10 @@ test('a lighter session removes the skill, reduces sets and leaves prior recomme
   for(const d of [0,1,3,5,49,54]){
     for(const stage of [0,1,2]){
       const small=P.exercises(d,stage,{easy:true,wall:1});
-      assert.ok(small.every(m=>!['wall','hold','lever','pulldown'].includes(m.id)));
+      assert.ok(small.every(m=>!['wall','hold','straight','lever','pulldown'].includes(m.id)));
       for(const m of small.filter(m=>m.sets)){
         const base=P.exercises(d,stage).find(x=>x.id===m.id);
-        assert.equal(m.sets,base.sets-1);
+        assert.equal(m.sets,Math.max(1,base.sets-1));
       }
     }
   }

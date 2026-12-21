@@ -5,9 +5,11 @@ The standalone HTML runs locally. The web version can be served from this direct
 An eight-week calisthenics web app for home and park training. Open **Workout** and press **Start Day 1** whenever you are ready. **Pick a date** is optional. Until you start, you can preview the entire plan without committing to dates.
 
 - Work through warm-up, skill practice, strength sets and cool-down one step at a time. Rest is shown as text.
-- Pick one skill in the workout. A different drill changes the unit, sets, effort cue and rest where needed. The two park days remember separate choices. Check **Clean sets** only when you had the indicated margin. After two matches, the app can suggest a progression. Stage changes stay manual.
-- For a heavy but pain-free warm-up, **Train lighter** omits skills and reduces the working sets for that session. The next normal day keeps its own targets. Stop for joint pain.
+- Use floor balance and vertical pressing on the first home day. The second home day offers low parallettes with a floor fallback and a short planche lean. Each park session has a single lever drill. The regular main sets are split 40% push, 40% pull and 20% lower body. Skills and core are separate.
+- Pick one variation for each skill in the workout. A different drill changes the unit, sets, effort cue and rest where needed. The two park days remember separate choices. Check **Clean sets** only when you had the indicated margin. After two matches, the app can suggest a progression. Stage changes stay manual.
+- For a heavy but pain-free warm-up, **Train lighter** omits skills and reduces working sets to a minimum of one per exercise. The next normal day keeps its own targets. Stop for joint pain.
 - Set each counter to the number you actually completed. **Save sets** confirms the values. Use **Skip** when you need to leave something out.
+- **Progress → Compare sets** appears when consecutive weeks contain matching exercises on the same training day. Check that resistance, depth and effort were comparable. The app highlights a sequence of two drops without assuming a cause.
 - If life interrupts a session, reopen it with **Resume workout**. If a day slips, **Do this today** shifts upcoming dates and keeps recovery days.
 - Use **Plan** to preview workouts, **Progress** for weekly check-ins and **Guide** for progression and recovery. Start at stage A. Move up only when ready.
 - On a phone, open the link online first, add it to your home screen and use that icon for logging. The app works offline after the first successful install.

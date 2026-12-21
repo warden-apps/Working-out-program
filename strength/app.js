@@ -19,7 +19,8 @@ const movements=d=>P.exercises(d,stage(d),st.sessions[d]?.mods||P.recommend(st,d
 const nameFor=m=>m.drill==='steady'?'Hold · control':m.drill==='long'?'Hold · strength':P.skills[m.drill]?.name||m.name;
 const cue=(m,d)=>m.effort||'Leave about '+reserve(d)+' clean reps.';
 const setup=(m,d)=>{
-  if(m.id==='lever'||m.drill==='planche'||m.drill==='lean')return m.choice;
+  if(m.id==='hold'&&m.choice==='Low parallettes')return 'Low bars if safe · floor option';
+  if(m.id==='lever'||m.id==='hold'||m.id==='straight')return m.choice;
   if(m.id==='pike'&&d%7===0&&weekOf(d)>=2&&!st.sessions[d])return 'Wall HSPU option if ready';
   return '';
 };
@@ -78,7 +79,7 @@ function dayType(d){
   return k==='rest'?'Rest':k==='push'?'Push + legs':'Pull + front lever';
 }
 function exerciseIcon(id){
-  const glyph={warm:'Flame',cool:'Wind',hold:'Zap',wall:'Zap',lever:'Zap',pulldown:'Zap'};
+  const glyph={warm:'Flame',cool:'Wind',hold:'Zap',straight:'Zap',wall:'Zap',lever:'Zap',pulldown:'Zap'};
   if(glyph[id])return icon(glyph[id],23);
   const drawings={
     pike:'M1 19h3l7-12 7 7 2 5h3M18 14l-1 5h2M2 21h20|20,11',
@@ -108,7 +109,7 @@ function list(d){
     const r=rec?.entries[m.id];
     const actual=r?.saved?(r.skip?'Skipped':m.items?'Done':r.values.join(' / ')+(m.unit==='sec'?' sec':'')):'';
     const sub=setup(m,d), nextCue=!rec&&m.sets?P.advice(st,d,m):'';
-    return `<details class="move"><summary>${tile(m)}<span class="name">${m.name}${['hold','lever'].includes(m.id)?badge('Skill','purple'):''}${sub?`<small class="setup">${esc(sub)}</small>`:''}${actual?`<small>${esc(actual)}</small>`:''}</span>
+    return `<details class="move"><summary>${tile(m)}<span class="name">${m.name}${['hold','straight','lever'].includes(m.id)?badge('Skill','purple'):''}${sub?`<small class="setup">${esc(sub)}</small>`:''}${actual?`<small>${esc(actual)}</small>`:''}</span>
     <span class="dose">${P.dose(m)}</span><span class="break-time">${m.rest||'—'}</span>${icon('ChevronDown',17)}</summary>
     <div class="move-body">${m.items?drills(m):`<p class="effort">${cue(m,d)}</p>`}<p>${m.tip}</p>${m.choice&&!sub?`<p>Setup · ${esc(m.choice)}</p>`:''}${nextCue?`<p class="effort">${nextCue}</p>`:''}
     ${m.choices?.length>1&&!rec?`<p class="muted">Choose one during the workout.</p>${drillMenu(m.choices,m.sets)}`:''}</div></details>`;
@@ -163,7 +164,7 @@ function workout(){
     ${n===56?'':button('preview',P.title(n)+icon('ArrowRight',17),`data-d="${n}"`,'link')}</div>`:nextStep(d)+list(d)}</section>
     <aside><div class="section-head"><h2>This week</h2>${st.start?'<span class="muted">'+dateRange(shownWeek*7,shownWeek*7+6)+'</span>':''}</div>
     ${rail(shownWeek,d)}
-    <div class="panel tip"><div class="label">${icon('Zap',17)} ${rest?'Recovery':'Training cue'}</div><p>${rest?'Aim for 7–9 hours of sleep.':st.sessions[d]?.mods.easy?'One fewer set per lift. Keep 3–4 clean reps in reserve.':P.kind(d)==='pull'?'Pick one lever drill. Stop before your hips drop. Keep '+reserve(d)+' good reps in hand on pull-ups and rows.':'Keep skill work easy enough to press well. Leave '+reserve(d)+' good reps on your strength sets.'}</p></div></aside></div>
+    <div class="panel tip"><div class="label">${icon('Zap',17)} ${rest?'Recovery':'Training cue'}</div><p>${rest?'Aim for 7–9 hours of sleep.':st.sessions[d]?.mods.easy?'Reduce sets to a minimum of one. Keep 3–4 clean reps in reserve.':P.kind(d)==='pull'?'Pick one lever drill. Stop before your hips drop. Keep '+reserve(d)+' good reps in hand on pull-ups and rows.':'Keep skill work easy enough to press well. Leave '+reserve(d)+' good reps on your strength sets.'}</p></div></aside></div>
     ${info?`<p class="footnote">${info}</p>`:''}`;
 }
 // Plan and progress
@@ -185,6 +186,18 @@ function weekNav(w){
   return `<div class="between"><h2>Week ${w+1} <small>of 8</small></h2><div class="arrows">${ib('week','ChevronLeft','Previous week',`data-w="${w-1}" ${!w?'disabled':''}`)}${ib('week','ChevronRight','Next week',`data-w="${w+1}" ${w===7?'disabled':''}`)}</div></div>`;
 }
 
+function checkProgress(w){
+  const rows=P.comparisons(st,w);
+  if(!rows.length)return '';
+  const issue=rows.some(r=>r.dipped);
+  const explain='Same weekday, drill, variation and set count. Compare only when effort, range and resistance also match. Each number is one set.';
+  const items=rows.map(({d,m,samples,dipped})=>`<div class="comparison">
+    <strong>${m.name} ${dipped?mark('Down twice','stop'):''}</strong>
+    <small>${[esc(m.choice),m.unit==='per leg'?'reps per leg':m.unit].filter(Boolean).join(' · ')}</small>
+    <div>${samples.map(s=>`<span>Day ${s.d+1}<b>${s.values.join(' / ')}</b></span>`).join('')}</div></div>`).join('');
+  return `<section class="panel compare">${detail('Compare sets · Week '+(w+1),explain,
+    (issue?`<p>${mark('Two drops in a row','stop')} can have many causes. Check sleep, food and technique. Hold difficulty steady and reduce skill work if your main lifts are slipping.</p>`:'')+items,'Activity',issue)}</section>`;
+}
 function progress(){
   const done=P.training.filter(complete).reverse(),w=shownWeek,row=st.weeks[w]||{};
   const weight=latestWeight();
@@ -200,7 +213,7 @@ function progress(){
     <div class="formpair"><label>Avg. weight (kg)<input name="weight" placeholder="Optional" type="number" min="1" max="500" step="0.01" inputmode="decimal" value="${row.weight||''}"></label><label>Goal (kg)<input name="goal" placeholder="Optional" type="number" min="1" max="500" step="0.01" inputmode="decimal" value="${st.goal||''}"></label></div>
     ${habits.map(([field,label])=>`<label class="habit">${label}<select name="${field}"><option value="">—</option>${Array.from({length:8},(_,i)=>`<option value="${i}" ${row[field]===i?'selected':''}>${i}/7 · ${Math.round(i/7*100)}%</option>`).join('')}</select></label>`).join('')}
     <button class="primary fill" type="submit">Save check-in ${icon('Check',18)}</button></form></div>
-    <div><div class="panel block"><h2>Workout history</h2>
+    <div>${checkProgress(w)}<div class="panel block"><h2>Workout history</h2>
     ${done.length?done.map(d=>button('review',`<i class="dot ${P.kind(d)}"></i><span>${P.title(d)}<small>Day ${d+1} · ${longDate(st.sessions[d].done)}${st.sessions[d].mods.easy?' · Lighter day':''}</small></span>${icon('ChevronRight',17)}`,`data-d="${d}"`,'history')).join(''):`<div class="empty">${icon('NotebookPen',30)}<p>Your first finished workout will appear here.</p>${button('today','Go to workout '+icon('ArrowRight',16),'','link')}</div>`}
     </div>
     <div class="panel block below"><h3>Weekly averages</h3>
@@ -209,14 +222,14 @@ function progress(){
 const para=arr=>arr.map(([a,b])=>`<p><strong>${a}</strong> ${b}</p>`).join('');
 const mark=(s,c='')=>`<mark class="${c}">${s}</mark>`;
 function stageGuide(){
- return para([['A · First two weeks or longer.','Start with two sets per exercise. Leave '+mark('3 good reps')+' on strength sets.'],
- ['B · After two comfortable weeks at A.','Add a third set to overhead presses and strict pull-ups.'],
- ['C · After a comfortable week at B.','Add a third chest and row set. That gives '+mark('16 push · 16 pull · 8 leg')+' sets per week across several muscles, plus core and practice.'],
+ return para([['A · First two weeks or longer.',mark('12 push · 12 pull · 6 legs')+' weekly sets. Start with two sets per strength exercise and one for each hip hinge session. Leave three good reps.'],
+ ['B · After two comfortable weeks at A.',mark('14 push · 14 pull · 7 legs')+' weekly sets. Add one set to overhead presses and strict pull-ups, plus a second hinge set on the first push day.'],
+ ['C · After a comfortable week at B.',mark('16 push · 16 pull · 8 legs')+' weekly sets. Add a third push-up and row set, and a second hinge set on both days. Core and skills count separately at every stage.'],
  ['Change stage in Workout.','Keep the variation steady while adding sets. If performance drops twice, step down for a week. At A, use one set and log 0 for the other.']]);
 }
 function drillMenu(keys,sets=2,expand=false){
  return `<div class="drill-menu">${keys.map((k,i)=>{
-   const m=P.skills[k], n=expand&&['pike','wall'].includes(k)?(k==='wall'?'1':'2–3'):sets;
+   const m=P.skills[k], n=expand?({pike:'2–3',wall:'1',line:'1–2',balance:'1–2',free:'1–2',lean:'1–2',planche:'1–2'}[k]||sets):sets;
    return `<details ${expand&&i===0?'open':''}><summary><span>${nameFor({drill:k})}<small>${mark(P.dose({...m,sets:n})+(m.unit==='reps'?' reps':''))} ${mark('Rest '+m.rest,'go')}</small></span>${icon('ChevronDown',16)}</summary>
     <p><b>${m.effort}</b> ${m.tip}</p></details>`;
  }).join('')}</div>`;
@@ -229,14 +242,16 @@ function skillPanel(){
      [['Choose the shape.','Try advanced tuck for control. For strength, try one leg out, switching legs between sets. If your hips drop early, shorten the lever. More leg length increases the load at your shoulders.'],
       ['Want movement?','A raise starts from a hang. A press starts at horizontal. Both keep elbows straight. A pull-up bends them and a touch holds the top. Change drills for a reason and compare like with like.'],
       ['Press & touch.','Options on the second park day from week 3. First show a repeatable hold in the same shape. For touch, first pull to the bar without kicking. Use a safe return. '+mark('Skip if fatigued','stop')+' or if the bar is wet or unstable.']]],
-   hand:['Handstand',['line','balance','pike','wall'],
-     `Choose ${mark('one balance drill')}, then press. A handstand trains balance and support. Pressing trains your shoulders and triceps through a range.`,
-     [['Pike push-ups.','Try feet on a low step. If five clean reps leave too little in reserve, use the floor or raise your hands.'],
+   hand:['Handstand',['line','balance','free','pike','wall'],
+     `Choose ${mark('one balance drill')}, then press. Two sets on the floor on the first push day. One on low parallettes on the second, or use the floor if unsure.`,
+     [['Two surfaces.','Use fingertip pressure to correct small shifts on the floor. On low, stable parallettes, wrap your fingers around the handles. Only invert if you know a safe exit on that surface. Skip high bars.'],
+      ['Balance.','Once the wall hold is easy, practise wall toe pulls. Try short freestanding holds with a clear exit. Keep your pressing sets separate.'],
+      ['Pike push-ups.','Try feet on a low step. If five clean reps leave too little in reserve, use the floor or raise your hands.'],
       ['Wall HSPU check.','After two comfortable weeks, look for '+mark('8 elevated pikes','go')+' in every set with two reps left on two visits, a comfortable 20-second wall handstand and a safe exit.'],
       ['First push day.','In Workout options swap one pike set for shallow wall handstand push-ups. When every wall set reaches five clean reps twice, replace one more set or add a little depth. Keep the second day for pikes. '+mark('Keep weight off your head.','stop')]]],
    planche:['Planche',['lean','planche'],
-     `Optional on the ${mark('second push day')}. Swap out the handstand drill. Keep the main presses and chest work.`,
-     [['Control the load.','Moving your shoulders farther past the hands makes the lean harder. Keep feet down and shoulder blades spread. Use a floor mark to repeat the lean.'],
+     `On the ${mark('second push day')}, follow one easy handstand set with one lean at A or two at B and C. Skip the leans if they weaken your presses.`,
+     [['Control the load.','You can start leans before mastering the handstand push-up. Moving your shoulders farther past the hands makes the lean harder. Keep feet down and shoulder blades spread. Use a floor mark to repeat the lean.'],
       ['When to progress.','After two clean sessions at 12 seconds with effort to spare, lean slightly farther. From week 3, try a familiar short hold only if leans are pain-free and pressing stays strong.'],
       ['Stop early.','Bent elbows, sinking shoulders or wrist discomfort mean the load is too high. '+mark('Put your feet down.','stop')+' Choose easy practice or skip the slot.']]]
  };
@@ -248,17 +263,26 @@ function skillPanel(){
 function guide(){
  const weight=latestWeight();
  const protein=weight?'Your current range is '+mark(Math.round(weight*1.6)+'–'+Math.round(weight*2)+' g/day','go')+'.':'Log a weekly weight in Progress for your daily range.';
- const sources=[['Rest intervals for strength','28933024'],['Reps in reserve','38393985'],['Isometric training','30580468'],['Handstand mechanics','41473027'],['Pull-up muscle activity','21068680'],['Shoulder training','39593452'],['Fatigue after failure','28965198'],['Tendon adaptation · lower-limb evidence','35657492'],['Gymnastics & upper limbs','27886834'],['Protein intake','28698222'],['Energy surplus','37914977']].map(([l,id])=>[l,'https://pubmed.ncbi.nlm.nih.gov/'+id+'/']);
+ const sources=[['Rest intervals for strength','28933024'],['Reps in reserve','38393985'],['Isometric training','30580468'],['Handstand mechanics','41473027'],['Floor and parallel bars','28700510'],['Split squat mechanics','36542838'],['Pull-up muscle activity','21068680'],['Shoulder training','39593452'],['Fatigue after failure','28965198'],['Drop sets & muscle growth','37523092'],['Feedback in strength training','37410360'],['Press to handstand mechanics','34260617'],['Strength skills on rings','34071632'],['Tendon adaptation · lower-limb evidence','35657492'],['Gymnastics & upper limbs','27886834'],['Protein intake','28698222'],['Energy surplus','37914977']].map(([l,id])=>[l,'https://pubmed.ncbi.nlm.nih.gov/'+id+'/']);
  sources.unshift(['Strength & muscle growth · ACSM','https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/']);
- sources.push(['Front lever variations · Daniel Hristov','https://danielhristov.com/front-lever/advanced-program'],['Planche progression · GMB','https://gmb.io/planche/'],['Handstand push-up · GMB','https://gmb.io/handstand-push-up/'],['Sleep · NHLBI','https://www.nhlbi.nih.gov/health/sleep/how-much-sleep']);
+ sources.push(['Planche mechanics · simulation','https://pmc.ncbi.nlm.nih.gov/articles/PMC10376746/'],['Handstand entries · Handstand Factory','https://handstandfactory.com/kick-up/'],['Handstand push-up · FitnessFAQs','https://www.fitnessfaqs.com/handstand-pro'],['Front lever variations · Daniel Hristov','https://danielhristov.com/front-lever/advanced-program'],['Planche progression · GMB','https://gmb.io/planche/'],['Handstand push-up · GMB','https://gmb.io/handstand-push-up/'],['Sleep · NHLBI','https://www.nhlbi.nih.gov/health/sleep/how-much-sleep']);
  return heading('Your field guide','Training & recovery','Tap a drill for technique and effort. Each range is a starting point.')+`<div class="split guides"><div>
  <h2>Skill practice</h2><section class="panel" id="skill-panel">${skillPanel()}</section>
  <h2>Build muscle</h2><div class="panel">
+ ${detail('Make each set count','',para([
+ ['Compare like with like.','Film one set from the side if useful. Watch hip height, elbow position and range. Record the same setup each week. '+mark('Progress → Compare sets')+' appears after two matching weeks.'],
+ ['Protect your main lifts.','If your presses, pull-ups or rows decline for two comparable visits, keep the load steady. Try one fewer skill set and review sleep and food. One off day is normal.'],
+ ['Save energy.','A weekly maximum, a drop set and a long combo all cost effort. None is required here. Use your normal sets to judge progress.']]),'Zap')}
  ${detail('Where to put your effort','',para([
  ['Shoulders & chest.','Overhead presses work your front delts and triceps. Push-ups train the chest. Keep lateral raises for your side delts. Keep practice brief enough to press well.'],
  ['Back & arms.','Strict pull-ups and full rows train your lats, upper back and elbow flexors. Pull-aparts add rear shoulder work. Curls target your biceps.'],
- ['Legs.','Progress split squats and hip hinges twice a week. Use a stronger band when the current tension is easy.']]),'Dumbbell')}
+ ['Legs.','Split squats train quads and glutes. Hip hinges train glutes and hamstrings. Together they take '+mark('20% of main sets')+' on regular days across the week. Use a stronger band when ready.']]),'Dumbbell')}
  ${detail('When to change stage','',stageGuide(),'Layers')}
+ ${detail('Advanced skills for later','These are separate goals. They add no sets to this block.',para([
+ ['One-arm front lever.','First build a repeatable two-arm hold. A one-arm attempt adds a new challenge to keep your torso from rotating. Keep your standard pull-ups and rows.'],
+ ['Planche & Maltese.','A wider arm position changes the shoulder demand. Use your usual lean distance as your comparison. Skip wide-arm maximum holds this block.'],
+ ['Press to handstand.','This straight-arm skill uses hip compression and balance. Track handstand push-ups by clean reps and depth. A 90-degree push-up is a separate bent-arm skill. You can practise leans without it.'],
+ ['What the studies tell us.','Research on rings and handstands helps explain the movements. It cannot supply an exact recovery time or a deadline for your first full hold.']]),'Layers')}
  ${detail('Harder push-ups','After two weeks and two visits with 15 clean reps in every set, try a '+mark('small deficit')+' on stable low parallettes on your first push day. Use a neutral grip. On the second day try feet slightly elevated. Change one thing at a time. Stop for pinching.','','Activity')}
  </div></div>
  <div><h2>Effort & recovery</h2><div class="panel">
@@ -269,7 +293,7 @@ function guide(){
  ['Back off.','If you miss the minimum, shorten the lever or use more support. '+mark('Stop for joint pain','stop')+', pinching or tingling. Get persistent pain or swelling assessed.']]),'Zap',true)}
  ${detail('Muscles, joints & tendons','',para([
  ['The same joints get used twice.','Your shoulders and elbows work on both push and pull days. Keep the first park session lighter after pushing. If a warm-up feels unusually heavy but painless, choose '+mark('Train lighter','go')+'.'],
- ['Lever length matters.','Opening the tuck moves more of your mass farther from the shoulders. Your lats must resist more turning force. A lever pull-up also asks the elbow flexors to lift you.'],
+ ['Lever length matters.','Opening the tuck increases the turning force at your shoulders. The lats and teres major help resist it. The triceps extend the elbows. A lever pull-up adds elbow flexion.'],
  ['Handstand and planche.','Wrists and shoulders help control balance. A forward lean loads the front of the shoulder. HSPUs add elbow extension and shoulder pressing. A good balance day alone cannot tell you how much tendon load you can tolerate.'],
  ['Check the next session.','Only increase one of leverage, load, sets or depth at a time. Hold steady if your usual warm-up or first sets are getting worse. '+mark('Never push through joint pain.','stop')]]),'Activity')}
  ${detail('Warm-up & stretches','',para([['Clamshells.','Lie on your side, knees bent, feet touching. Lift the top knee without rolling back.'],['Shoulder blades.','Keep elbows straight. Sink your chest slightly then press the floor away for scapular push-ups. Draw your shoulders down for scapular pulls.'],['After training.','Stretch gently if comfortable. Turn away from a door frame for chest, half-kneel and tuck your pelvis for hip flexors, and reach forward for upper back.']]),'Wind')}
@@ -315,7 +339,7 @@ function startSession(d,mods={}){
   if(!st.sessions[d]){
     const plan=P.exercises(d,stage(d),{...P.recommend(st,d),...mods});
     // Snapshot every starting choice so edits to previous sessions never rewrite this one.
-    st.sessions[d]={stage:stage(d),entries:Object.fromEntries(plan.map(m=>[m.id,blank(m)])),mods,done:'',notes:''};
+    st.sessions[d]={stage:stage(d),entries:Object.fromEntries(plan.map(m=>[m.id,blank(m)])),mods:{...mods,layout:2},done:'',notes:''};
   }
   active=d;running=true;pick=d;shownWeek=weekOf(d);view='Workout';
   step=movements(d).findIndex(m=>!st.sessions[d].entries[m.id]?.saved);
@@ -367,7 +391,7 @@ function sessionScreen(){
    <div>${button('light','Train lighter','','secondary')}${button('pause','Joint pain? Stop','','link')}</div>
   </div>`:''}
   ${!m.items?`${previous(m)}
-  ${m.options.length>1?`<label class="habit">${m.id==='lever'?'Shape':'Variation'}<select id="variation">${m.options.map(o=>`<option ${m.choice===o?'selected':''}>${o}</option>`).join('')}</select></label>`:''}
+  ${m.options.length>1?`<label class="habit">${m.id==='lever'?'Shape':m.id==='hold'?'Surface':'Variation'}<select id="variation">${m.options.map(o=>`<option ${m.choice===o?'selected':''}>${o}</option>`).join('')}</select></label>`:''}
   <div class="actual"><h3>Log your ${m.unit==='sec'?'holds':'sets'}</h3><span>${m.unit==='sec'?'Seconds':m.unit==='per leg'?'Reps per leg':'Reps'}</span></div>
   ${r.values.map((v,i)=>`<div class="counter"><b>Set ${i+1}</b>${ib('minus','Minus','Decrease set '+(i+1),`data-i="${i}"`)}
   <input data-set="${i}" aria-label="Set ${i+1} ${m.unit}" inputmode="numeric" type="number" min="0" max="999" value="${v}">
@@ -382,7 +406,7 @@ function sessionScreen(){
 function easierSession(){
   const rec=st.sessions[active];
   if(!rec||rec.done||step!==0||Object.values(rec.entries).some(x=>x.saved))return;
-  rec.mods={easy:true,wall:0,fallback:2};rec.entries={};
+  rec.mods={easy:true,wall:0,fallback:2,layout:2};rec.entries={};
   rec.entries=Object.fromEntries(movements(active).map(m=>[m.id,blank(m)]));
   saveStep(false);
 }
@@ -457,14 +481,15 @@ function parseBackup(raw){
     requireValue(clean.start&&P.training.includes(d)&&int(rec.stage,2)&&(rec.done===''||dayStr(rec.done))&&typeof rec.notes==='string');
     const wall=rec.mods?.wall??0,fallback=rec.mods?.fallback??0;
     requireValue(int(wall,3)&&int(fallback,2));
-    const entries={},mods={wall,fallback,easy:rec.mods?.easy===true};
+    const entries={},mods={wall,fallback,easy:rec.mods?.easy===true,layout:rec.mods?.layout===2?2:1,legacy:rec.mods?.layout!==2};
     for(const m of P.exercises(d,rec.stage,mods)){
       const x=rec.entries[m.id];
       if(!x){requireValue(!rec.done);continue}
       requireValue(Array.isArray(x.values)&&x.values.length===(m.sets||0)&&x.values.every(v=>int(v,999)));
       const drill=m.choices?.includes(x.drill)?x.drill:m.drill||'';
       const opts=P.skills[drill]?.options||m.options||[];
-      const choice=m.id==='lever'&&x.variation==='Open tuck'?'Advanced tuck':x.variation;
+      const choice=m.id==='lever'&&x.variation==='Open tuck'?'Advanced tuck':
+        m.id==='hold'&&x.variation==='Chest to wall'?'Floor':x.variation;
       const variation=opts.includes(choice)?choice:(P.skills[drill]?.start||m.choice||'');
       entries[m.id]={values:x.values,skip:!!x.skip,saved:!!x.saved,variation,drill,clean:x.clean===true};
     }
@@ -510,7 +535,7 @@ function changeDrill(key){
   const m=movements(active)[step];
   if(!m.choices?.includes(key))return;
   const r=draft(m);
-  r.drill=key;r.variation=P.skills[key].start;
+  r.drill=key;r.variation=m.id==='hold'&&P.skills[key].options.includes(m.choice)?m.choice:P.skills[key].start;
   const next=movements(active)[step];
   Object.assign(r,blank(next));
   save();render();$('#drill')?.focus({preventScroll:true});
@@ -543,7 +568,7 @@ document.addEventListener('click',e=>{
     case 'tab':tab(ds.tab);break;
     case 'switch':sheet.close();changeDrill(ds.key);break;
     case 'light':
-      dialog('Lighter workout',`<p>For today, skip skill work and wall presses. Do one fewer set per exercise, use an easier variation and leave 3–4 clean reps. Your next regular session keeps its original targets.</p>${button('go-light','Start lighter workout','','primary fill')}${button('close','Back','','quiet fill')}`);break;
+      dialog('Lighter workout',`<p>For today, skip skill work and wall presses. Drop one set per exercise down to a minimum of one, use an easier variation and leave 3–4 clean reps. Your next regular session keeps its original targets.</p>${button('go-light','Start lighter workout','','primary fill')}${button('close','Back','','quiet fill')}`);break;
     case 'go-light':sheet.close();easierSession();break;
     case 'pause':
       dialog('Pause this session',`<p>Stop the painful movement. Avoid testing it again today. Get persistent or recurring pain, swelling or weakness assessed by a qualified clinician.</p><p>The workout stays open for another day. Resume with a comfortable warm-up when ready.</p>${button('stop-here','Leave workout','','primary fill')}${button('close','Back','','quiet fill')}`);break;

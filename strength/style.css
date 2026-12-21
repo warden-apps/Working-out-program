@@ -345,6 +345,13 @@ mark.stop{background:#fff0d9;color:#934000}
 .check-load .link{color:#904115}
 .review-tip{display:flex;align-items:flex-start;gap:12px;margin:0 0 14px;background:#e5f7f1;border-radius:13px;color:#165547;padding:14px 17px;font-size:14px;line-height:1.5}
 .review-tip strong{display:block;font-weight:690}
+.compare{margin-bottom:20px}
+.comparison{border-top:1px solid var(--line);padding-top:13px;margin-top:13px;font-size:14px}
+.comparison small{display:block;margin:4px 0 8px;font-size:13px}
+.comparison>div{display:flex;gap:6px}
+.comparison>div span{flex:1;border-radius:8px;text-align:center;color:var(--muted);background:var(--bg);padding:6px 3px;font-size:12px}
+.comparison>div span:last-child{background:var(--tint);color:#223fbe}
+.comparison b{display:block;font-size:14px;line-height:1.45;color:var(--ink)}
 .review-tip .link{align-self:center;min-height:34px}
 .review-tip .link,.review-tip svg{flex-shrink:0}
 .review-tip svg{margin-top:2px}
