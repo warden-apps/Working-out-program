@@ -1,10 +1,12 @@
 # Ascent
 
-[Open Ascent](https://warden-apps.github.io/Working-out-program/strength/)
+The standalone HTML runs locally. The web version can be served from this directory.
 
 An eight-week calisthenics web app for home and park training. Open **Workout** and press **Start Day 1** whenever you are ready. **Pick a date** is optional. Until you start, you can preview the entire plan without committing to dates.
 
 - Work through warm-up, skill practice, strength sets and cool-down one step at a time. Rest is shown as text.
+- Pick one skill in the workout. A different drill changes the unit, sets, effort cue and rest where needed. The two park days remember separate choices. Check **Clean sets** only when you had the indicated margin. After two matches, the app can suggest a progression. Stage changes stay manual.
+- For a heavy but pain-free warm-up, **Train lighter** omits skills and reduces the working sets for that session. The next normal day keeps its own targets. Stop for joint pain.
 - Set each counter to the number you actually completed. **Save sets** confirms the values. Use **Skip** when you need to leave something out.
 - If life interrupts a session, reopen it with **Resume workout**. If a day slips, **Do this today** shifts upcoming dates and keeps recovery days.
 - Use **Plan** to preview workouts, **Progress** for weekly check-ins and **Guide** for progression and recovery. Start at stage A. Move up only when ready.

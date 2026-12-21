@@ -310,3 +310,58 @@ main.focus{max-width:640px}
   .metric small{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* The same drill data appears in the guide, preview and set log. */
+mark{padding:1px 4px;background:#e9eeff;color:#223fbe;font-weight:680;border-radius:4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+mark.go{background:#ddf7ee;color:#08634c}
+mark.stop{background:#fff0d9;color:#934000}
+.guides .panel+h2{margin-top:27px}
+.guides p,.dialog-content p{line-height:1.6}
+.guides p strong,.drill-menu b{color:var(--ink)}
+.topic-tabs{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--bg);margin:18px 20px 13px}
+.topic-tabs button{font-size:14px;border-radius:9px;flex:1;min-height:40px;color:#43536d;padding:4px}
+.topic-tabs [aria-pressed=true]{background:var(--blue);color:white;box-shadow:0 2px 5px #12235015}
+.topic-body{margin:0 23px}
+#skill-panel>.detail{border-top:1px solid var(--line)}
+.drill-menu{margin-top:12px}
+.drill-menu details{border-top:1px solid var(--line)}
+.drill-menu summary{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;font-weight:670;padding:13px 0}
+.drill-menu summary small{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:13px;line-height:1.5}
+.drill-menu summary mark{padding:1px 7px;border-radius:6px}
+.drill-menu p{font-size:14px;padding-bottom:14px}
+.drill-menu summary svg{flex-shrink:0}
+.name .setup{font-size:13px;font-weight:550;color:#4c4ba1}
+.effort,.move-body .effort{color:#08634c;font-weight:620}
+.session .effort{margin:8px 0}
+.session .habit{gap:7px}
+.session .habit select{padding-inline:7px}
+.quality{flex-direction:row;align-items:center;gap:9px;margin:14px 0 0;font-size:14px;line-height:1.35;color:#294862;cursor:pointer}
+.quality input{flex:none;min-height:0;width:20px;height:20px;margin:0;accent-color:#097054}
+.check-load{background:#f4f7ff;border-radius:14px;padding:16px;margin:18px 0}
+.check-load h3{font-size:16px}
+.check-load p{font-size:14px;line-height:1.5;margin:7px 0 12px}
+.check-load>div{display:flex;align-items:center;flex-wrap:wrap;gap:10px 17px}
+.check-load .secondary,.check-load .link{font-size:14px;min-height:42px}
+.check-load .link{color:#904115}
+.review-tip{display:flex;align-items:flex-start;gap:12px;margin:0 0 14px;background:#e5f7f1;border-radius:13px;color:#165547;padding:14px 17px;font-size:14px;line-height:1.5}
+.review-tip strong{display:block;font-weight:690}
+.review-tip .link{align-self:center;min-height:34px}
+.review-tip .link,.review-tip svg{flex-shrink:0}
+.review-tip svg{margin-top:2px}
+@media(max-width:600px){
+ .review-tip{display:grid;grid-template-columns:20px 1fr;gap:6px 10px}
+ .review-tip .link{grid-column:2;justify-self:start}
+}
+.move-body .drill-menu details summary{display:flex;grid-template-columns:none;min-height:0;padding:10px 0;line-height:1.28}
+.move-body .drill-menu details summary small{font-weight:550}
+@media(max-width:600px){
+ .topic-tabs{margin:14px 12px}
+ .topic-tabs button{font-size:13px;line-height:1.25}
+ .topic-body{margin:0 17px}
+ .drill-menu summary small{font-size:12px}
+ .move-body .drill-menu summary{padding-inline:0}
+ .name .setup{font-size:12px;letter-spacing:0}
+ .session .habit select{font-size:16px}
+ .session .habit:has(#drill){align-items:stretch;flex-direction:column;margin:8px 0 14px}
+ .session .habit #drill{max-width:100%;width:100%}
+}
