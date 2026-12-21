@@ -5,7 +5,9 @@ The standalone HTML runs locally. The web version can be served from this direct
 An eight-week calisthenics web app for home and park training. Open **Workout** and press **Start Day 1** whenever you are ready. **Pick a date** is optional. Until you start, you can preview the entire plan without committing to dates.
 
 - Work through warm-up, skill practice, strength sets and cool-down one step at a time. Rest is shown as text.
-- Use floor balance and vertical pressing on the first home day. The second home day offers low parallettes with a floor fallback and a short planche lean. Each park session has a single lever drill. The regular main sets are split 40% push, 40% pull and 20% lower body. Skills and core are separate.
+- **Plan** shows the eight-week handstand push-up targets. Work from pikes to wall presses, then practise balancing through a small bend and press near the wall. Choose your controlled level when you start. Targets never change your saved volume stage.
+- On the first home day in weeks 7–8, a shallow freestanding attempt is an option if you meet the checks and have a reliable exit. Record 1 for a balanced return, 0 for a miss or **Skip** if you did not try.
+- The second home day offers low parallettes with a floor fallback and a short planche lean. Each park session has one lever drill. Regular main work is planned around 40% push, 40% pull and 20% lower body. A free attempt takes one press slot and provides less muscle work than a full set. Core and other practice are separate.
 - Pick one variation for each skill in the workout. A different drill changes the unit, sets, effort cue and rest where needed. The two park days remember separate choices. Check **Clean sets** only when you had the indicated margin. After two matches, the app can suggest a progression. Stage changes stay manual.
 - For a heavy but pain-free warm-up, **Train lighter** omits skills and reduces working sets to a minimum of one per exercise. The next normal day keeps its own targets. Stop for joint pain.
 - Set each counter to the number you actually completed. **Save sets** confirms the values. Use **Skip** when you need to leave something out.

@@ -5,7 +5,32 @@ const Plan = (() => {
   const kind = d => ['push','pull','rest','push','rest','pull','rest'][d % 7];
   const training = Array.from({length:56}, (_,d)=>d).filter(d=>kind(d)!=='rest');
   const week = d => Math.floor(d/7);
-  const title = d => ({push:'Push + legs',pull:'Pull + front lever',rest:'Rest day'})[kind(d)];
+  // Week numbers here are zero-based. Preview the destination without awarding it.
+  const routeFor=d=>d%7===0?Math.floor(week(d)/2):0;
+  const stageTarget=w=>w<3?0:w<5?1:2;
+  const title=d=>kind(d)==='pull'?'Pull + front lever':kind(d)==='rest'?'Rest day':d%7===3?'Planche + legs':routeFor(d)?'HSPU + legs':'Push + legs';
+  const phases=[
+    ['Weeks 1–2','Balance & pike strength','Keep a tall line, then practise taking your toes off the wall. Build controlled elevated pike push-ups.'],
+    ['Weeks 3–4','Wall handstand push-up','Keep your toes against the wall. Start shallow, lower under control and press tall.'],
+    ['Weeks 5–6','Wall HSPU + balance','Use the wall as a backup. Practise holding balance while you bend your elbows slightly and press back up.'],
+    ['Weeks 7–8','Freestanding HSPU','From a steady floor handstand, try one small bend and press back to balance. Keep a supported set for strength.']
+  ];
+  const checks=[
+    'Use pikes if you are unsure about the next step. Adjust the height to leave 2–3 clean reps.',
+    'Two comfortable weeks, 8 clean feet-elevated pikes per set twice with 2 reps left, a comfortable 20-second wall hold and a safe exit.',
+    'Two sessions of 5 smooth wall reps with 2 left, plus controlled toe releases and a safe exit. Start with a smaller bend.',
+    'A repeatable 10-second free floor hold and a safe exit. On two visits, do 5 smooth press reps near the wall with the toes floating. Start shallow.'
+  ];
+  function previewStage(st,d){
+    if(st.sessions[d])return st.sessions[d].stage;
+    const w=week(d),s=stageFor(st,w);
+    if(w<=week(next(st))||Object.keys(st.stages).some(k=>+k>0&&+k<=w))return s;
+    return Math.max(s,stageTarget(w));
+  }
+  function pressMix(d,level,count=1){
+    const route=Math.max(0,Math.min(routeFor(d),level));
+    return {wall:route?count:0,bridge:route>=2,single:route===3};
+  }
   const iso = dt => [dt.getFullYear(),String(dt.getMonth()+1).padStart(2,'0'),String(dt.getDate()).padStart(2,'0')].join('-');
   const date = s => new Date(s+'T12:00:00');
   function add(s,n){
@@ -69,7 +94,7 @@ const Plan = (() => {
       'Only after controlled lever pull-ups. Hold the bent-arm top position with light contact near the hips. Count contact time only. If you have to kick or fold, do pulls instead.',shapes,'Tuck'),
     line:drill('Wall handstand',10,15,'sec','90 sec','Easy practice. Finish with at least 5 seconds left.',
       'Chest to the wall, push tall and keep ribs tucked. Use a clear space and a familiar exit. If you cannot come down safely, choose feet down.',['Floor','Low parallettes','Feet down'],'Floor'),
-    balance:drill('Wall toe pulls',2,4,'reps','90 sec','Easy balance practice. Stay fresh.',
+    balance:drill('Handstand toe pulls',2,4,'reps','90 sec','Easy balance practice. Stay fresh.',
       'From a chest-to-wall handstand, ease your toes off for 1–2 seconds and return softly. One release is one rep. Only if you can exit safely.',['Floor','Low parallettes'],'Floor'),
     free:drill('Freestanding handstand',5,10,'sec','90 sec','Easy practice. Save a controlled exit.',
       'Use only a familiar entry and exit. Make up to two attempts per set. Count the best steady hold. Choose wall toe pulls if you cannot settle.',['Floor','Low parallettes'],'Floor'),
@@ -78,9 +103,13 @@ const Plan = (() => {
     planche:drill('Planche hold',4,6,'sec','3–4 min','Keep about 2 clean seconds in hand.',
       'Only after repeatable, pain-free leans. Use a familiar short shape with a safe way down. Keep elbows straight and shoulder blades spread. Return feet to the ground before form fades.',['Tuck','Advanced tuck','Straddle'],'Tuck'),
     pike:drill('Pike push-up',5,8,'reps','3 min','Leave 2–3 clean reps.',
-      'Keep hips high. Lower slightly ahead of your hands and press tall without resting on your head. Use a stable low step. If five reps are too hard, lower your feet or raise your hands.',['Hands elevated','Floor','Feet elevated'],'Feet elevated'),
+      'Hips high. Lower slightly ahead of your hands, then press tall. Keep weight off your head. Use a stable step. If five are too hard, lower your feet or raise your hands.',['Hands elevated','Floor','Feet elevated'],'Feet elevated'),
     wall:drill('Wall handstand push-up',3,5,'reps','4 min','Leave 2 clean reps. No grinding.',
-      'Chest to the wall. Start shallow on the floor, keep your head unloaded and exit early. If you cannot do three clean reps, switch to pikes for this set.',['Partial range','Full range'],'Partial range')
+      'Chest toward the wall on the floor. Bend the elbows a little, shift the shoulders slightly forward and press back to a tall line. Keep weight off your head. Use pikes if you cannot control three reps.',['Partial range','Full range'],'Partial range'),
+    bridge:drill('Wall HSPU + balance',3,5,'reps','4 min','Use a small range. Leave 2 smooth reps.',
+      'Start chest to wall on the floor. Float your toes, bend the elbows slightly and press back to balance. Reset at the top of each rep. Let your toes touch as needed. Keep weight off your head. If you lose control, return to supported reps.',['Partial range'],'Partial range'),
+    single:drill('Freestanding handstand push-up',1,1,'reps','4 min','One easy attempt. No grinding or extra tries.',
+      'Floor only, with room for a practiced exit. Settle in a free handstand. Bend slightly, shift forward and press back to a still balance. Keep weight off your head. Exit if the line goes. Log 0 for a miss.',['Shallow','Proven depth'],'Shallow')
   };
   function drillChoices(d,id='hold',legacy=false){
     if(kind(d)==='pull')return d%7===1?['steady','raise','leverRow']:
@@ -94,13 +123,21 @@ const Plan = (() => {
     return [];
   }
   function practice(d,id,sets,mods,entries){
-    const entry=entries[id]||{},choices=['hold','straight','lever'].includes(id)?drillChoices(d,id,mods.legacy):id==='wall'?['wall','pike']:[id];
-    const requested=id==='straight'?mods.straightDrill:mods.drill;
+    const entry=entries[id]||{};
+    const choices=id==='wall'?[...(routeFor(d)>=2?['bridge']:[]),'wall','pike']:
+      id==='single'?['single','pike']:['hold','straight','lever'].includes(id)?drillChoices(d,id,mods.legacy):[id];
+    const balance=d%7===0?(week(d)===0?'line':week(d)<4?'balance':'free'):(week(d)<2?'line':'balance');
+    const requested=id==='straight'?mods.straightDrill:id==='wall'?(mods.bridge?'bridge':'wall'):
+      id==='hold'?(mods.drill||balance):id==='lever'?mods.drill:id;
     const key=choices.find(x=>x===(entry.drill||requested))||choices[0];
     const spec=skills[key], option=entry.variation||mods[id];
     const start=d%7===3&&id==='hold'&&!mods.legacy?'Low parallettes':spec.start;
     const choice=spec.options.includes(option)?option:start;
     let {name,tip,effort}=spec;
+    if(id==='lever'&&d%7===1&&key!=='steady')effort='Use an easier shape today. Leave 3 clean reps.';
+    if(key==='steady'&&week(d)>=2)tip+=' After two clean 10-second visits, try controlled raises in this slot.';
+    if(key==='long'&&week(d)>=2)tip+=' After two clean 8-second visits, open the bent knee slightly.';
+    if(key==='lean'&&week(d)>=2)tip+=' After two clean 12-second visits, move a little farther forward or try a familiar tuck.';
     if(key==='line'&&choice==='Feet down'){
       name='Feet-supported pike';
       tip='Keep feet on the floor and hips high. Press the floor away and keep your head clear.';
@@ -111,35 +148,83 @@ const Plan = (() => {
     if(key==='pike'&&choice==='Feet elevated')name='Elevated pike push-up';
     if(key==='pike'&&choice==='Hands elevated')name='Incline pike push-up';
     if(key==='pike'&&week(d)<2)effort='Leave about 3 clean reps.';
-    if(choice==='One leg')tip+=' Switch the extended leg between sets.';
+    if(choice==='One leg')tip+=' Set 1 left leg out, set 2 right leg out.';
     if(id==='lever')tip+=' Use a dry fixed bar with clear space and a safe way down.';
-    if(id==='wall'&&key==='wall'&&choice==='Full range')tip='Use only your proven depth. Press without kicking or loading your head. Revert to partial range if needed.';
+    if(key==='wall'&&choice==='Full range')tip='Floor only. Use proven depth, stop clear of head contact and press to a tall line. Revert to partial range if needed.';
+    if(key==='single'&&choice==='Proven depth')tip='Use only depth you have already controlled on the floor. Finish balanced. Exit early and keep weight off your head.';
     return {...spec,id,name,tip,effort,sets,choice,drill:key,choices};
   }
   // Compare matching practice days, including the movement and its unit. Ignore future logs.
   function history(st,d,id){
-    const sameSlot=['hold','straight','lever','wall','chest','row'].includes(id);
+    const sameSlot=['hold','straight','lever','wall','single','chest','row'].includes(id);
     return training.filter(j=>j<d&&(!sameSlot||j%7===d%7)&&st.sessions[j]?.done&&!st.sessions[j].mods?.easy)
       .reverse().map(j=>st.sessions[j].entries?.[id]).filter(r=>r?.saved&&!r.skip&&r.values.some(Boolean));
+  }
+  // The log can suggest a step. It cannot assess a safe exit or grant a new skill.
+  function pressReadiness(st,d){
+    const pushes=training.filter(i=>i<d&&kind(i)==='push'&&st.sessions[i]?.done).reverse().map(i=>st.sessions[i]);
+    const firsts=training.filter(i=>i<d&&i%7===0&&st.sessions[i]?.done).reverse().map(i=>st.sessions[i]);
+    const hit=(r,drill,n,variation)=>r?.saved&&!r.skip&&r.clean&&r.drill===drill&&(!variation||r.variation===variation)&&r.values.length&&r.values.every(v=>v>=n);
+    function pair(records,id,drill,n,variation){
+      const a=records[0],b=records[1],x=a?.entries?.[id],y=b?.entries?.[id];
+      if(a?.mods?.easy||!hit(x,drill,n,variation))return 0;
+      // On the free-press day a single balance check replaces two practice holds.
+      return !b?.mods?.easy&&hit(y,drill,n,variation)&&x.variation===y.variation&&(id==='hold'||x.values.length===y.values.length)?2:1;
+    }
+    const pikes=pair(pushes,'pike','pike',8,'Feet elevated');
+    const wall=pair(firsts,'wall','wall',5),bridge=pair(firsts,'wall','bridge',5);
+    const holds=pair(firsts,'hold','free',10,'Floor');
+    const last=firsts[0]?.entries?.wall,attempt=firsts[0]?.entries?.single;
+    const missed=!!(attempt?.saved&&!attempt.skip&&attempt.drill==='single'&&attempt.values[0]===0);
+    const stable=last?.saved&&!last.skip&&!firsts[0]?.mods?.easy&&last.values.every(v=>v>=3);
+    const top=stable&&last.drill==='bridge'?(bridge===2&&holds===2&&!missed?3:2):
+      stable&&last.drill==='wall'?(wall===2?2:1):pikes===2?1:0;
+    return {pikes,wall,bridge,holds,missed,suggested:Math.min(routeFor(d),top)};
   }
   function recommend(st,d){
     const ids=kind(d)==='push'?['hold','straight','pike','wall','chest','squat']:['lever','pull','row'];
     const mods={};
     for(const id of ids){
-      const r=history(st,d,id)[0];
+      const past=history(st,d,id),r=past[0];
       if(!r)continue;
+      const twice=(key,n)=>past.length>=2&&past.slice(0,2).every(x=>x.clean&&x.drill===key&&x.variation===r.variation&&x.values.length===r.values.length&&x.values.every(v=>v>=n));
       if(id==='lever'||id==='hold'||id==='straight'){
         if(!drillChoices(d,id).includes(r.drill))continue;
         if(id==='straight')mods.straightDrill=r.drill;
         else mods.drill=r.drill;
+        if(id==='hold'&&r.variation!=='Feet down'&&(twice('line',15)||
+           d===7&&r.clean&&r.drill==='line'&&r.values.length===2&&r.values.every(v=>v>=15)))mods.drill='balance';
+        if(id==='lever'&&d%7===1&&week(d)>=2&&twice('steady',10)&&r.variation==='Advanced tuck')mods.drill='raise';
+        if(id==='lever'&&r.drill==='long'&&r.variation==='One leg'&&r.values.some(n=>n<5)){
+          mods.lever='Advanced tuck';continue;
+        }
       }
       if(r.variation&&id!=='wall')mods[id]=r.variation;
-      if(id==='wall'&&r.drill==='wall'&&d%7===0&&week(d)>=2&&r.values.every(v=>v>=skills.wall.min)){
+      if(id==='wall'&&['wall','bridge'].includes(r.drill)&&routeFor(d)&&r.values.every(v=>v>=skills.wall.min)){
         mods.wall=Math.min(r.values.length,stageFor(st,week(d))?3:2);
         mods.wallRange=r.variation;
+        mods.bridge=r.drill==='bridge';
       }
     }
     return mods;
+  }
+  function sessionPlan(st,d,level){
+    const mods=recommend(st,d);
+    if(!routeFor(d))return mods;
+    const route=Math.min(level,routeFor(d));
+    Object.assign(mods,pressMix(d,route));
+    if(route===3)mods.drill='free';
+    else if(route===2)mods.drill=mods.drill==='line'?'balance':'free';
+    else if(route===1)mods.drill=mods.drill==='free'?'free':'balance';
+    else mods.drill=mods.drill||'line';
+    if(route>0)mods.hold='Floor';
+    if(!route&&mods.drill==='free'&&mods.hold==='Feet down')mods.drill='line';
+    return mods;
+  }
+  function preview(st,d){
+    const rec=st.sessions[d];
+    if(rec)return exercises(d,rec.stage,rec.mods,rec.entries);
+    return exercises(d,previewStage(st,d),sessionPlan(st,d,routeFor(d)));
   }
   // Surface a volume review only after full weeks at the current volume.
   function stageReview(st,d){
@@ -164,7 +249,7 @@ const Plan = (() => {
       const d=w*7+j, rec=st.sessions[d];
       if(!rec?.done||rec.mods?.easy)continue;
       const plan=exercises(d,rec.stage,rec.mods,rec.entries);
-      for(const m of plan.filter(x=>['lever','pike','wall','pull','chest','row','squat'].includes(x.id)||x.drill==='lean'||x.drill==='planche')){
+      for(const m of plan.filter(x=>['hold','straight','lever','pike','wall','single','pull','chest','row','squat','hinge','raises','apart','curl','abs'].includes(x.id)||x.drill==='lean'||x.drill==='planche')){
         const now=rec.entries[m.id],samples=[];
         if(!now?.saved||now.skip)continue;
         for(let i=d;i>=0&&samples.length<3;i-=7){
@@ -188,19 +273,29 @@ const Plan = (() => {
     if(prev[0].values.some(v=>v<m.min))return 'Last time you missed the low end. Shorten the lever, reduce the load or use more support.';
     if(prev.length<2||!prev.slice(0,2).every(r=>same(r)&&r.clean&&r.values.length===m.sets&&r.values.every(v=>v>=m.max)))return '';
     if(m.drill==='long'&&m.choice==='One leg')return 'Top end twice. Open the tucked knee slightly on the next visit. Keep hips level and switch legs.';
-    if(m.drill==='steady'&&m.choice==='Advanced tuck')return 'Top end twice. Keep this day easy. Try a little more length on the second park day.';
+    if(m.drill==='steady'&&m.choice==='Advanced tuck')return 'Top end twice. Try smooth raises with three reps in hand or repeat the hold.';
     if(m.drill==='line'&&m.choice==='Feet down')return 'Stay here until wall entry and exit feel safe.';
     if(['Straddle','Full'].includes(m.choice)&&m.drill)return 'Repeat clean sets. Keep a steady line and effort margin.';
     const cue={
       line:'Keep this easy or try toe pulls if you have a safe exit.',
-      free:'Keep entries consistent and stop with a safe exit.',
-      balance:'Stay relaxed and use a little less wall contact.',
-      lean:'Try a slightly deeper lean and reset to eight seconds.',
-      pike:m.choice==='Feet elevated'?'Check wall press readiness in the Guide.':'Try a slightly harder angle.',
-      wall:'Replace one more pike set or increase depth a little. Change one thing.',
+      free:'Keep the entries steady. For the free press, also check the supported press target.',
+      balance:'If you have a reliable exit, try a brief free hold on the floor.',
+      lean:'Move the shoulders a little farther forward and restart at eight seconds.',
+      planche:'Extend the shape slightly only with straight arms and a safe return.',
+      pike:m.choice==='Feet elevated'?'Check the wall press targets on the first push day.':'Try a slightly harder angle.',
+      wall:'With a safe exit and easy toe releases, practise a small bend with the feet floating.',
+      bridge:'Check that the reps stayed balanced without toe support. Check your free hold and exit too.',
+      single:'Repeat the same crisp single. Add a little depth only if you can return to balance.',
       touch:'Keep clean contact before opening the shape slightly.'
     }[m.drill];
-    return 'Top end twice. '+(cue||(m.drill?'Try a slightly longer shape if you can keep the form and effort target.':'Try a small increase in tension or difficulty. Restart at the low end.'));
+    const lift={
+      chest:m.choice==='Incline'?'Lower your hand support.':'Try a small change in height or depth if comfortable.',
+      pull:m.choice==='Bodyweight'?'Add a two-second pause at the top.':m.choice==='Paused'?'Keep the pause strict and add a little load only with secure equipment.':'Reduce assistance a little.',
+      row:m.choice==='Low bar'?'Move the feet slightly farther out.':'Increase band tension a little.',
+      squat:'Reduce support or add a little resistance while keeping the front foot flat.',
+      abs:'Lower more slowly without swinging.'
+    }[m.id];
+    return 'Top end twice. '+(cue||lift||(m.drill?'Try a slightly longer shape if you can keep control.':'Increase band tension a little and restart at the low end.'));
   }
   function exercises(d,stage=0,mods={},entries={}){
     const home=kind(d)==='push', first=d%7===0, light=d%7===1;
@@ -212,23 +307,25 @@ const Plan = (() => {
         .map(m=>m.sets?{...m,sets:Math.max(1,m.sets-1),effort:'Easy day. Use more support and leave 3–4 smooth reps.'}:m);
     }
     const main=stage>=1?3:2, second=stage>=2?3:2;
+    const route=routeFor(d),combined=mods.single??(route===3&&mods.wall==null);
+    const wall=first&&route?Math.min(main-(combined?1:0),mods.wall??1):0;
     const warm={id:'warm',name:'Warm-up',time:'7–9 min',
-      items:home?warmHome:warmPark.filter((row,i)=>i!==6||!mods.fallback),
-      tip:home?'One easy round. Take 15–30 seconds between drills, then 1–2 minutes before training.':'Keep these easy. Use foot support where needed. Rest 2–3 minutes before your first skill or strength set.'};
+      items:home?[...warmHome,...(!first&&!mods.easy?[['Gentle feet-down lean','5 sec']]:[]),...(wall?[['Easy wall support, safe exit','5–10 sec']]:[])]:warmPark.filter((row,i)=>i!==6||!mods.fallback),
+      tip:home?'One easy round. Take 15–30 seconds between drills, then 1–2 minutes before training. Skip inversion if your exit feels uncertain.':'Keep these easy. Use foot support where needed. Rest 2–3 minutes before your first skill or strength set.'};
     const cool={id:'cool',name:'Cool-down',time:home?'3–4 min':'3 min',items:home?coolHome:coolPark,
       tip:'Keep stretches gentle and optional. Stop if anything hurts. Take a few relaxed breaths before you finish.'};
     if(home){
-      const wallSets = first && week(d)>=2 ? Math.min(main,mods.wall||0) : 0;
-      const presses=[];
-      if(wallSets)presses.push(practice(d,'wall',wallSets,{wall:mods.wallRange},entries));
-      if(main>wallSets)presses.push(practice(d,'pike',main-wallSets,mods,entries));
+      const single=wall&&combined?1:0,presses=[];
+      if(single)presses.push(practice(d,'single',1,{},entries));
+      if(wall)presses.push(practice(d,'wall',wall,{wall:mods.wallRange,bridge:mods.bridge??(route>=2&&mods.wall==null)},entries));
+      if(main>wall+single)presses.push(practice(d,'pike',main-wall-single,mods,entries));
       const split=!first&&!mods.legacy;
       const hingeSets=mods.legacy||stage===2||(stage===1&&first)?2:1;
-      const skillsToday=[practice(d,'hold',split?1:2,mods,entries)];
+      const skillsToday=[practice(d,'hold',split||single?1:2,mods,entries)];
       if(split)skillsToday.push(practice(d,'straight',stage?2:1,mods,entries));
       return [warm,...skillsToday,...presses,
         move('chest','Push-up',second,8,15,'3 min','Keep your shoulders, hips and ankles in line. Raise your hands on a stable surface if needed. '+(week(d)<2?'Use the floor or an incline for the first two weeks.':first?'Once ready, use stable low parallettes for a small, comfortable deficit.':'When ready, place your feet on a low, stable step.'),['Floor','Incline',...(week(d)<2?[]:[first?'Small deficit':'Feet elevated'])]),
-        move('squat','Bulgarian split squat',2,8,12,'3 min','Use a stable low rear-foot support and keep your front foot flat. Take 30–60 seconds to switch sides, then 3 minutes after both legs. Log the reps per leg.',['Rear foot elevated','Wall support','Both feet on floor'],'per leg'),
+        move('squat','Bulgarian split squat',2,8,12,'3 min','Start on the weaker side. Keep your front foot flat and let the knee track with your toes. Use a stable low support. Rest 30–60 seconds to switch legs, then 3 minutes after both. Log reps per leg.',['Rear foot elevated','Wall support','Both feet on floor'],'per leg'),
         move('hinge','Band Romanian deadlift',hingeSets,10,15,'3 min','Stand on the band, soften your knees and send your hips back. Keep your back neutral and stand tall.'),
         move('raises','Band lateral raise',2,12,20,'90 sec','Stand on a light band. With soft elbows lift out and slightly forward to shoulder height, then lower slowly. Avoid shrugging.'),
         move('abs','Reverse crunch',2,8,15,'90 sec','Lie on your back with knees bent. Curl your hips toward your ribs, then lower slowly. Keep your legs from swinging.'),cool].map(resolve);
@@ -254,6 +351,6 @@ const Plan = (() => {
     for(let i=w;i>=0;i--) if(st.stages[i]!=null) return st.stages[i];
     return 0;
   }
-  return {kind,week,title,training,exercises,range,dose,iso,date,add,delta,due,next,focus,begin,fresh,stageFor,skills,drillChoices,history,recommend,advice,stageReview,comparisons};
+  return {kind,week,title,training,exercises,range,dose,iso,date,add,delta,due,next,focus,begin,fresh,stageFor,skills,drillChoices,history,recommend,advice,stageReview,comparisons,preview,previewStage,routeFor,pressMix,sessionPlan,pressReadiness,phases,checks};
 })();
 if(typeof module!=='undefined') module.exports=Plan;
